@@ -1,0 +1,18 @@
+# Node / Next.js
+web/node_modules/
+web/.next/
+web/out/
+web/.env*.local
+*.tsbuildinfo
+npm-debug.log*
+
+# Rust
+server/target/
+server/.env
+
+# Общие
+.env
+.DS_Store
+*.log
+.vscode/
+.idea/

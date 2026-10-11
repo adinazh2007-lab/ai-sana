@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+:root {
+  --color-navy: #0b2a4a;
+  --color-blue: #1565d8;
+  --color-teal: #12a89a;
+  --color-teal-dark: #0b7a70;
+  --color-orange: #ff8a3d;
+  --color-bg: #f2f8fc;
+  --color-ink: #0b2a4a;
+  --color-muted: #5b7a93;
+}
+
+@theme inline {
+  --color-navy: var(--color-navy);
+  --color-blue: var(--color-blue);
+  --color-teal: var(--color-teal);
+  --color-teal-dark: var(--color-teal-dark);
+  --color-orange: var(--color-orange);
+  --color-bg: var(--color-bg);
+  --color-ink: var(--color-ink);
+  --color-muted: var(--color-muted);
+  --font-heading: var(--font-outfit);
+  --font-body: var(--font-manrope);
+}
+
+html,
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-heading {
+  font-family: var(--font-heading), system-ui, sans-serif;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+/* Общая карточка со скруглением и мягкой тенью, используется во всех экранах */
+.card-soft {
+  background: #ffffff;
+  border-radius: 24px;
+  box-shadow: 0 12px 32px -12px rgba(11, 42, 74, 0.18);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  border: 1.5px solid transparent;
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(11, 42, 74, 0.2);
+  border-radius: 999px;
+}
+
+/* Ползунки (Slider.tsx): увеличенный тач-таргет, цветной бегунок по режиму */
+.slider-track {
+  padding: 21px 0;
+  background-clip: content-box;
+  height: 8px;
+}
+.slider-track::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  height: 24px;
+  width: 24px;
+  border-radius: 999px;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(11, 42, 74, 0.35);
+  cursor: pointer;
+}
+.slider-track::-moz-range-thumb {
+  height: 24px;
+  width: 24px;
+  border-radius: 999px;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(11, 42, 74, 0.35);
+  cursor: pointer;
+}
+.slider-blue::-webkit-slider-thumb,
+.slider-blue::-moz-range-thumb {
+  background: var(--color-blue);
+}
+.slider-teal::-webkit-slider-thumb,
+.slider-teal::-moz-range-thumb {
+  background: var(--color-teal-dark);
+}
