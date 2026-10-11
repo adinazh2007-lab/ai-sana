@@ -82,3 +82,93 @@ fn parse_json_loose<T: DeserializeOwned>(raw: &str) -> Result<T, serde_json::Err
     let cleaned = cleaned.strip_suffix("```").unwrap_or(cleaned).trim();
     serde_json::from_str(cleaned)
 }
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    use async_trait::async_trait;
+    use serde::Deserialize;
+
+    use super::*;
+
+    #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+    struct Sample {
+        value: u32,
+    }
+
+    /// Провайдер-заглушка для тестов: отдаёт заранее заданные ответы по очереди,
+    /// чтобы проверить повтор попытки и fallback у `complete_json`.
+    struct ScriptedProvider {
+        responses: Vec<&'static str>,
+        calls: AtomicU32,
+    }
+
+    #[async_trait]
+    impl LlmProvider for ScriptedProvider {
+        fn name(&self) -> &'static str {
+            "scripted"
+        }
+
+        async fn complete(&self, _req: CompletionRequest) -> Result<String, crate::error::AppError> {
+            let idx = self.calls.fetch_add(1, Ordering::SeqCst) as usize;
+            Ok(self.responses.get(idx).copied().unwrap_or("").to_string())
+        }
+    }
+
+    #[test]
+    fn parse_json_loose_strips_markdown_fence() {
+        let raw = "```json\n{\"value\": 42}\n```";
+        let parsed: Sample = parse_json_loose(raw).expect("should parse");
+        assert_eq!(parsed, Sample { value: 42 });
+    }
+
+    #[test]
+    fn parse_json_loose_parses_plain_json() {
+        let parsed: Sample = parse_json_loose("{\"value\": 7}").expect("should parse");
+        assert_eq!(parsed, Sample { value: 7 });
+    }
+
+    #[test]
+    fn parse_json_loose_rejects_garbage() {
+        let result: Result<Sample, _> = parse_json_loose("не json вообще");
+        assert!(result.is_err());
+    }
+
+    #[tokio::test]
+    async fn complete_json_returns_ai_source_on_valid_response() {
+        let provider = ScriptedProvider {
+            responses: vec!["{\"value\": 10}"],
+            calls: AtomicU32::new(0),
+        };
+        let fallback = Sample { value: 0 };
+        let (value, source) = complete_json(&provider, "sys".into(), "user".into(), fallback).await;
+        assert_eq!(value, Sample { value: 10 });
+        assert_eq!(source, AiSource::Ai);
+    }
+
+    #[tokio::test]
+    async fn complete_json_retries_once_then_succeeds() {
+        let provider = ScriptedProvider {
+            responses: vec!["это не JSON", "{\"value\": 5}"],
+            calls: AtomicU32::new(0),
+        };
+        let fallback = Sample { value: 0 };
+        let (value, source) = complete_json(&provider, "sys".into(), "user".into(), fallback).await;
+        assert_eq!(value, Sample { value: 5 });
+        assert_eq!(source, AiSource::Ai);
+    }
+
+    #[tokio::test]
+    async fn complete_json_falls_back_after_two_bad_responses() {
+        let provider = ScriptedProvider {
+            responses: vec!["плохой json 1", "плохой json 2"],
+            calls: AtomicU32::new(0),
+        };
+        let fallback = Sample { value: 99 };
+        let (value, source) =
+            complete_json(&provider, "sys".into(), "user".into(), fallback.clone()).await;
+        assert_eq!(value, fallback);
+        assert_eq!(source, AiSource::Fallback);
+    }
+}

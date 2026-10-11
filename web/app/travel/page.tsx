@@ -8,6 +8,7 @@ import Slider from "@/components/Slider";
 import Chip from "@/components/Chip";
 import { AiError, AiWarning, DemoBadge } from "@/components/AiNotice";
 import { SkeletonCardRow } from "@/components/Skeleton";
+import ChatWidget from "@/components/ChatWidget";
 import { api, ApiError } from "@/lib/api";
 import type { TravelRecommendResponse } from "@/lib/types";
 
@@ -142,6 +143,10 @@ export default function TravelPage() {
             </div>
           </div>
         )}
+
+        <div className="mt-10">
+          <ChatWidget tone="teal" suggestions={["А если бюджет $500?", "Куда поехать зимой?", "Куда с детьми?"]} />
+        </div>
       </main>
     </>
   );

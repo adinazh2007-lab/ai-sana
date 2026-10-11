@@ -54,10 +54,13 @@ docker compose -f ../docker-compose.yml up -d db
 cargo run
 ```
 
-Тесты сервисов (ChanceService, BudgetService и др.):
+Юнит-тесты сервисов и AI-слоя (ChanceService, BudgetService, парсинг JSON от
+LLM) не требуют базы данных. e2e-тесты (`server/tests/e2e.rs`) поднимают
+реальный роутер и требуют запущенный PostgreSQL:
 
 ```bash
 cd server
+docker compose -f ../docker-compose.yml up -d db   # если ещё не запущен
 cargo test
 ```
 

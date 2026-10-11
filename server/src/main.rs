@@ -1,21 +1,11 @@
-mod ai;
-mod config;
-mod domain;
-mod error;
-mod handlers;
-mod rate_limit;
-mod repositories;
-mod router;
-mod services;
-mod state;
-
 use std::net::SocketAddr;
 
 use sqlx::postgres::PgPoolOptions;
 use tracing_subscriber::EnvFilter;
 
-use config::AppConfig;
-use state::AppState;
+use server::config::AppConfig;
+use server::router;
+use server::state::AppState;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {

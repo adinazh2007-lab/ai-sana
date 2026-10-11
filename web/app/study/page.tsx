@@ -10,6 +10,7 @@ import LevelBadge, { levelColor } from "@/components/LevelBadge";
 import { AiWarning, DemoBadge, AiError } from "@/components/AiNotice";
 import { SkeletonCardRow } from "@/components/Skeleton";
 import Skeleton from "@/components/Skeleton";
+import ChatWidget from "@/components/ChatWidget";
 import { api, ApiError } from "@/lib/api";
 import type { ChanceInput, ChancesResponse, RecommendResponse } from "@/lib/types";
 
@@ -191,6 +192,13 @@ export default function StudyPage() {
               </Link>
             </div>
           </section>
+        </div>
+
+        <div className="mt-10">
+          <ChatWidget
+            tone="blue"
+            suggestions={["А если бюджет $500?", "А если IELTS 7.0?", "Где обучение бесплатное?"]}
+          />
         </div>
       </main>
     </>
