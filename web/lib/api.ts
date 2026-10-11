@@ -1,4 +1,5 @@
 import type {
+  AttractionsResponse,
   BudgetInput,
   BudgetResult,
   ChanceInput,
@@ -11,7 +12,6 @@ import type {
   TravelRecommendInput,
   TravelRecommendResponse,
   University,
-  Attraction,
 } from "./types";
 
 // Базовый URL API. В браузере запросы идут на относительный путь /api/*,
@@ -78,7 +78,7 @@ export const api = {
   },
 
   attractions: (slug: string, category?: string) =>
-    request<Attraction[]>(
+    request<AttractionsResponse>(
       `/travel/${slug}/attractions${category ? `?category=${category}` : ""}`,
     ),
 

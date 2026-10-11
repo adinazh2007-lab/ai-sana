@@ -15,6 +15,8 @@ export interface Country {
   avgMonthlyCostUsd: number;
   englishFriendly: boolean;
   isDemoData: boolean;
+  /** Только для стран режима "travel": сезон, когда поездка туда наиболее комфортна. */
+  bestSeason?: "winter" | "spring" | "summer" | "autumn" | null;
 }
 
 export interface University {
@@ -142,7 +144,15 @@ export interface TravelRecommendation {
   bestSeason: string;
   weeklyBudgetUsd: number;
   topAttractions: string[];
+  description: string;
   source: "ai" | "fallback";
+}
+
+export interface AttractionsResponse {
+  items: Attraction[];
+  routeIdea: string;
+  source: "ai" | "fallback";
+  isDemoData: boolean;
 }
 
 export interface TravelRecommendResponse {

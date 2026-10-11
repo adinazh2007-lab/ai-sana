@@ -6,8 +6,14 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-advisor}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-advisor}
       POSTGRES_DB: ${POSTGRES_DB:-ai_travel_advisor}
+      # postgres:16-alpine не содержит системных локалей (musl libc), из-за чего
+      # сообщения об ошибках Postgres могут прийти не в UTF-8 и sqlx откажется их читать.
+      # --no-locale заставляет initdb использовать безопасный C-locale для lc_messages и т.п.
+      POSTGRES_INITDB_ARGS: "--no-locale --encoding=UTF8"
     ports:
-      - "5432:5432"
+      # 5433 снаружи, чтобы не конфликтовать с локально установленным PostgreSQL
+      # на порту 5432 (внутри docker-сети сервис всё равно доступен как db:5432).
+      - "5433:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
