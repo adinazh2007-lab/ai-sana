@@ -11,15 +11,9 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  async rewrites() {
-    const apiBase = process.env.API_INTERNAL_URL ?? "http://localhost:8080";
-    return [
-      {
-        source: "/api/:path*",
-        destination: `${apiBase}/api/:path*`,
-      },
-    ];
-  },
+  // /api/* обслуживает app/api/[...path]/route.ts - обычный route handler,
+  // а не rewrites(), потому что rewrites "запекает" API_INTERNAL_URL на этапе
+  // сборки и не видит переменную окружения, заданную во время запуска контейнера.
 };
 
 export default nextConfig;
