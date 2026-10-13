@@ -10,6 +10,11 @@ pub struct CompletionRequest {
     pub system_prompt: String,
     pub user_prompt: String,
     pub mock_response: String,
+    /// true для вызовов через `ai::complete_json` (рекомендации, план, сравнение,
+    /// маршрут) - провайдер должен вернуть строго JSON. false для свободного
+    /// текста (чат): если всё равно включить JSON-режим, модель оборачивает
+    /// обычный ответ в произвольный JSON-объект вместо связного текста.
+    pub json_mode: bool,
 }
 
 /// Общий интерфейс LLM-провайдера. Конкретная реализация выбирается

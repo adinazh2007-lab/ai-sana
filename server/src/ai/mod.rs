@@ -52,6 +52,7 @@ where
             system_prompt: system_prompt.clone(),
             user_prompt: user_prompt.clone(),
             mock_response: mock_response.clone(),
+            json_mode: true,
         };
 
         match provider.complete(req).await {

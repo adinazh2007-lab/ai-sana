@@ -74,6 +74,7 @@ impl ChatService {
             system_prompt: system,
             user_prompt: user,
             mock_response: mock_reply.clone(),
+            json_mode: false,
         };
 
         match self.provider.complete(request).await {

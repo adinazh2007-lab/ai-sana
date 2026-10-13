@@ -45,7 +45,8 @@ struct OpenAiMessage<'a> {
 struct OpenAiRequest<'a> {
     model: &'a str,
     messages: Vec<OpenAiMessage<'a>>,
-    response_format: serde_json::Value,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    response_format: Option<serde_json::Value>,
 }
 
 #[derive(Deserialize)]
@@ -84,7 +85,7 @@ impl LlmProvider for OpenAiProvider {
                     content: &req.user_prompt,
                 },
             ],
-            response_format: serde_json::json!({ "type": "json_object" }),
+            response_format: req.json_mode.then(|| serde_json::json!({ "type": "json_object" })),
         };
 
         let url = format!("{}/chat/completions", self.base_url);
