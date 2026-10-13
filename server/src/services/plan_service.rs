@@ -9,6 +9,7 @@ use crate::error::AppError;
 use crate::repositories::CountryRepository;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct PlanItemLlm {
     stage: String,
     title: String,
@@ -121,5 +122,19 @@ fn template_plan() -> Vec<PlanItemLlm> {
             month_to: 12,
         },
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// См. аналогичный тест в advisor_service.rs: промпт обещает LLM camelCase-схему.
+    #[test]
+    fn plan_schema_parses_camel_case_from_prompt() {
+        let raw = r#"{"items":[{"stage":"Язык","title":"t","description":"d","monthFrom":1,"monthTo":3}]}"#;
+        let parsed: PlanLlmResponse = serde_json::from_str(raw).expect("должно разобраться");
+        assert_eq!(parsed.items[0].month_from, 1);
+        assert_eq!(parsed.items[0].month_to, 3);
+    }
 }
 

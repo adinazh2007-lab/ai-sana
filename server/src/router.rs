@@ -52,9 +52,13 @@ pub fn build_router(state: AppState) -> Router {
         .route("/health", get(health::health))
         .nest("/api", api_routes)
         .layer(TraceLayer::new_for_http())
+        // 60с с запасом: complete_json (ai/mod.rs) делает до двух попыток к LLM,
+        // каждая ограничена 20с таймаутом HTTP-клиента (см. claude/openai_provider.rs) -
+        // нужно успеть дождаться обеих попыток и откатиться на fallback, а не
+        // оборвать запрос раньше, чем сработает собственная отказоустойчивость.
         .layer(TimeoutLayer::with_status_code(
             axum::http::StatusCode::GATEWAY_TIMEOUT,
-            Duration::from_secs(30),
+            Duration::from_secs(60),
         ))
         .layer(cors)
         .with_state(state)

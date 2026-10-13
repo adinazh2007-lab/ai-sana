@@ -27,7 +27,7 @@ pub fn build_provider(config: &AppConfig) -> Arc<dyn LlmProvider> {
         }
         LlmProviderKind::OpenAi => {
             let key = config.openai_api_key.clone().unwrap_or_default();
-            Arc::new(OpenAiProvider::new(key, config.openai_model.clone()))
+            Arc::new(OpenAiProvider::new(key, config.openai_model.clone(), config.openai_base_url.clone()))
         }
         LlmProviderKind::Mock => Arc::new(MockProvider),
     }

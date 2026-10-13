@@ -21,6 +21,7 @@ pub struct AppConfig {
     pub anthropic_model: String,
     pub openai_api_key: Option<String>,
     pub openai_model: String,
+    pub openai_base_url: String,
     pub rate_limit_per_minute: u32,
 }
 
@@ -58,6 +59,10 @@ impl AppConfig {
                 .unwrap_or_else(|_| "claude-3-5-haiku-latest".into()),
             openai_api_key,
             openai_model: env::var("OPENAI_MODEL").unwrap_or_else(|_| "gpt-4o-mini".into()),
+            // По умолчанию настоящий OpenAI; можно указать любой OpenAI-совместимый
+            // эндпойнт, например Gemini: https://generativelanguage.googleapis.com/v1beta/openai/
+            openai_base_url: env::var("OPENAI_BASE_URL")
+                .unwrap_or_else(|_| "https://api.openai.com/v1".into()),
             rate_limit_per_minute: env::var("RATE_LIMIT_PER_MINUTE")
                 .ok()
                 .and_then(|v| v.parse().ok())

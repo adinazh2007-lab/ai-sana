@@ -8,6 +8,7 @@ use crate::domain::{RecommendationReason, StudentProfile};
 use crate::services::chance_service::ChanceService;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct RecommendItemLlm {
     country_slug: String,
     country_name: String,
@@ -92,5 +93,21 @@ fn badge_text(percent: u8) -> &'static str {
         70..=100 => "высокий",
         40..=69 => "средний",
         _ => "низкий",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Промпт (ai/prompts.rs) требует от LLM camelCase-ключи - эта схема должна
+    /// их принимать, иначе реальный ответ Claude/OpenAI/Gemini не разберётся
+    /// (с MockProvider это не ловится, так как он просто эхо-ит наш же fallback).
+    #[test]
+    fn recommend_schema_parses_camel_case_from_prompt() {
+        let raw = r#"{"items":[{"countrySlug":"germany","countryName":"Германия","matchPercent":90,"reasons":["a","b","c"]}]}"#;
+        let parsed: RecommendLlmResponse = serde_json::from_str(raw).expect("должно разобраться");
+        assert_eq!(parsed.items[0].country_slug, "germany");
+        assert_eq!(parsed.items[0].match_percent, 90);
     }
 }

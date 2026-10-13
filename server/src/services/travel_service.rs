@@ -71,6 +71,7 @@ pub struct TravelRecommendation {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct TravelDescriptionItem {
     country_slug: String,
     description: String,
@@ -270,5 +271,13 @@ mod tests {
     #[test]
     fn interest_match_factor_full_when_empty() {
         assert_eq!(interest_match_factor(&[], &[]), 1.0);
+    }
+
+    /// См. аналогичный тест в advisor_service.rs: промпт обещает LLM camelCase-схему.
+    #[test]
+    fn travel_description_schema_parses_camel_case_from_prompt() {
+        let raw = r#"{"items":[{"countrySlug":"georgia","description":"d"}]}"#;
+        let parsed: TravelDescriptionsLlm = serde_json::from_str(raw).expect("должно разобраться");
+        assert_eq!(parsed.items[0].country_slug, "georgia");
     }
 }

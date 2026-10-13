@@ -1,8 +1,15 @@
+use std::time::Duration;
+
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 
 use super::provider::{CompletionRequest, LlmProvider};
 use crate::error::AppError;
+
+/// На каждую попытку отводим не более 20 секунд: в complete_json их до двух,
+/// плюс время на RAG - общий таймаут роутера (router.rs) рассчитан с запасом,
+/// чтобы запрос не обрывался раньше, чем сработает fallback на шаблонный ответ.
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// Провайдер на базе Anthropic Claude Messages API.
 /// Ключ и модель берутся из переменных окружения (ANTHROPIC_API_KEY, ANTHROPIC_MODEL).
@@ -14,11 +21,11 @@ pub struct ClaudeProvider {
 
 impl ClaudeProvider {
     pub fn new(api_key: String, model: String) -> Self {
-        Self {
-            client: reqwest::Client::new(),
-            api_key,
-            model,
-        }
+        let client = reqwest::Client::builder()
+            .timeout(REQUEST_TIMEOUT)
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
+        Self { client, api_key, model }
     }
 }
 
