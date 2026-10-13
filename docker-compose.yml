@@ -17,7 +17,9 @@ services:
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-advisor}"]
+      # Без -d pg_isready по умолчанию проверяет базу с именем пользователя
+      # ("advisor"), которой не существует - это засоряло логи фиктивными FATAL.
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-advisor} -d ${POSTGRES_DB:-ai_travel_advisor}"]
       interval: 5s
       timeout: 5s
       retries: 10
