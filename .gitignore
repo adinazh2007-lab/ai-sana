@@ -6,9 +6,15 @@ web/.env*.local
 *.tsbuildinfo
 npm-debug.log*
 
-# Rust
-server/target/
+# NestJS backend
+server/node_modules/
+server/dist/
+server/coverage/
 server/.env
+
+# Старый Rust-бэкенд (оставлен до подтверждения переноса на NestJS)
+server-rust-legacy/target/
+server-rust-legacy/.env
 
 # Общие
 .env

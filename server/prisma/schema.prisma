@@ -1,0 +1,145 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Mode {
+  study
+  travel
+}
+
+enum AttractionCategory {
+  history
+  nature
+  city
+  food
+  culture
+}
+
+model Country {
+  slug              String   @id
+  name              String
+  region            String
+  mode              Mode
+  heroImage         String?  @map("hero_image")
+  summary           String
+  languages         Json     @default("[]")
+  currency          String
+  avgMonthlyCostUsd Int      @map("avg_monthly_cost_usd")
+  englishFriendly   Boolean  @default(false) @map("english_friendly")
+  isDemoData        Boolean  @default(true) @map("is_demo_data")
+  bestSeason        String?  @map("best_season")
+  updatedAt         DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  universities University[]
+  scholarships Scholarship[]
+  attractions  Attraction[]
+
+  @@index([mode], map: "idx_countries_mode")
+  @@map("countries")
+}
+
+model University {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  countrySlug       String   @map("country_slug")
+  name              String
+  city              String
+  englishPrograms   Boolean  @default(false) @map("english_programs")
+  tuitionUsdPerYear Int      @map("tuition_usd_per_year")
+  minGpa            Float    @map("min_gpa")
+  minIelts          Float    @map("min_ielts")
+  website           String?
+  isDemoData        Boolean  @default(true) @map("is_demo_data")
+  updatedAt         DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  country Country @relation(fields: [countrySlug], references: [slug], onDelete: Cascade)
+
+  @@index([countrySlug], map: "idx_universities_country")
+  @@map("universities")
+}
+
+model Scholarship {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  countrySlug     String    @map("country_slug")
+  name            String
+  coveragePercent Int       @map("coverage_percent")
+  englishFriendly Boolean   @default(false) @map("english_friendly")
+  deadline        DateTime? @db.Date
+  description     String
+  isDemoData      Boolean   @default(true) @map("is_demo_data")
+  updatedAt       DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  country Country @relation(fields: [countrySlug], references: [slug], onDelete: Cascade)
+
+  @@index([countrySlug], map: "idx_scholarships_country")
+  @@map("scholarships")
+}
+
+model Attraction {
+  id          String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  countrySlug String             @map("country_slug")
+  name        String
+  category    AttractionCategory
+  description String
+  isDemoData  Boolean            @default(true) @map("is_demo_data")
+
+  country Country @relation(fields: [countrySlug], references: [slug], onDelete: Cascade)
+
+  @@index([countrySlug], map: "idx_attractions_country")
+  @@map("attractions")
+}
+
+model User {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  savedItems    SavedItem[]
+  searchHistory SearchHistoryEntry[]
+  planProgress  PlanProgress[]
+
+  @@map("users")
+}
+
+model SavedItem {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  itemType  String   @map("item_type")
+  itemRef   String   @map("item_ref")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, itemType, itemRef])
+  @@map("saved_items")
+}
+
+model SearchHistoryEntry {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String?  @map("user_id") @db.Uuid
+  queryType    String   @map("query_type")
+  queryPayload Json     @default("{}") @map("query_payload")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "idx_search_history_user")
+  @@map("search_history")
+}
+
+model PlanProgress {
+  userId     String   @map("user_id") @db.Uuid
+  planItemId String   @map("plan_item_id") @db.Uuid
+  done       Boolean  @default(false)
+  updatedAt  DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, planItemId])
+  @@map("plan_progress")
+}
