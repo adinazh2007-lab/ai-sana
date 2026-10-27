@@ -51,13 +51,17 @@ class EnvironmentVariables {
 }
 
 /** Используется как `validate` в ConfigModule.forRoot — падает на старте при некорректном .env. */
-export function validate(config: Record<string, unknown>): EnvironmentVariables {
+export function validate(
+  config: Record<string, unknown>,
+): EnvironmentVariables {
   const validated = plainToInstance(EnvironmentVariables, config, {
     enableImplicitConversion: true,
   });
   const errors = validateSync(validated, { skipMissingProperties: false });
   if (errors.length > 0) {
-    throw new Error(`Некорректная конфигурация окружения: ${errors.toString()}`);
+    throw new Error(
+      `Некорректная конфигурация окружения: ${errors.toString()}`,
+    );
   }
   return validated;
 }

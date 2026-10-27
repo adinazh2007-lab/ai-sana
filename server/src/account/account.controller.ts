@@ -1,0 +1,99 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../auth/current-user.decorator';
+import { AuthenticatedUser } from '../auth/jwt.strategy';
+import {
+  AccountService,
+  SavedItemDto,
+  SearchHistoryEntryDto,
+} from './account.service';
+import { SaveRequestDto } from './dto/save-request.dto';
+import { RecordHistoryDto } from './dto/record-history.dto';
+import { PlanProgressRequestDto } from './dto/plan-progress-request.dto';
+import { RemoveSavedQueryDto } from './dto/remove-saved-query.dto';
+
+class MeResponse {
+  userId!: string;
+  email!: string;
+}
+
+@ApiTags('account')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
+@Controller()
+export class AccountController {
+  constructor(private readonly account: AccountService) {}
+
+  @Get('me')
+  me(@CurrentUser() user: AuthenticatedUser): MeResponse {
+    return { userId: user.userId, email: user.email };
+  }
+
+  @Get('saved')
+  listSaved(@CurrentUser() user: AuthenticatedUser): Promise<SavedItemDto[]> {
+    return this.account.listSaved(user.userId);
+  }
+
+  @Post('saved')
+  @HttpCode(HttpStatus.CREATED)
+  addSaved(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: SaveRequestDto,
+  ): Promise<SavedItemDto> {
+    return this.account.addSaved(user.userId, dto);
+  }
+
+  @Delete('saved')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async removeSaved(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: RemoveSavedQueryDto,
+  ): Promise<void> {
+    await this.account.removeSaved(user.userId, query.itemType, query.itemRef);
+  }
+
+  @Get('history')
+  listHistory(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<SearchHistoryEntryDto[]> {
+    return this.account.listHistory(user.userId);
+  }
+
+  @Post('history')
+  @HttpCode(HttpStatus.CREATED)
+  async recordHistory(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: RecordHistoryDto,
+  ): Promise<void> {
+    await this.account.recordHistory(user.userId, dto);
+  }
+
+  @Get('plan/progress')
+  listPlanProgress(@CurrentUser() user: AuthenticatedUser): Promise<string[]> {
+    return this.account.listDonePlanItems(user.userId);
+  }
+
+  @Post('plan/progress')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async updatePlanProgress(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: PlanProgressRequestDto,
+  ): Promise<void> {
+    await this.account.updatePlanProgress(
+      user.userId,
+      dto.planItemId,
+      dto.done,
+    );
+  }
+}

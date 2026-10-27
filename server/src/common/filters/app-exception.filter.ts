@@ -42,7 +42,7 @@ export class AppExceptionFilter implements ExceptionFilter {
         typeof body === 'string'
           ? body
           : Array.isArray((body as { message?: unknown }).message)
-            ? ((body as { message: string[] }).message.join('; '))
+            ? (body as { message: string[] }).message.join('; ')
             : ((body as { message?: string }).message ?? exception.message);
       const code = CODE_BY_STATUS[status] ?? 'internal_error';
       response.status(status).json({ error: code, message });

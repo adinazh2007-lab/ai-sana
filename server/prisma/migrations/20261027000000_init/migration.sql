@@ -2,17 +2,17 @@
 CREATE SCHEMA IF NOT EXISTS "public";
 
 -- CreateEnum
-CREATE TYPE "Mode" AS ENUM ('study', 'travel');
+CREATE TYPE "mode_enum" AS ENUM ('study', 'travel');
 
 -- CreateEnum
-CREATE TYPE "AttractionCategory" AS ENUM ('history', 'nature', 'city', 'food', 'culture');
+CREATE TYPE "attraction_category_enum" AS ENUM ('history', 'nature', 'city', 'food', 'culture');
 
 -- CreateTable
 CREATE TABLE "countries" (
     "slug" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "region" TEXT NOT NULL,
-    "mode" "Mode" NOT NULL,
+    "mode" "mode_enum" NOT NULL,
     "hero_image" TEXT,
     "summary" TEXT NOT NULL,
     "languages" JSONB NOT NULL DEFAULT '[]',
@@ -63,7 +63,7 @@ CREATE TABLE "attractions" (
     "id" UUID NOT NULL DEFAULT gen_random_uuid(),
     "country_slug" TEXT NOT NULL,
     "name" TEXT NOT NULL,
-    "category" "AttractionCategory" NOT NULL,
+    "category" "attraction_category_enum" NOT NULL,
     "description" TEXT NOT NULL,
     "is_demo_data" BOOLEAN NOT NULL DEFAULT true,
 

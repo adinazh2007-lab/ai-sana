@@ -49,7 +49,9 @@ async function bootstrap(): Promise<void> {
   SwaggerModule.setup('api/docs', app, document);
 
   await app.listen(config.port);
-  logger.log(`сервер запущен на порту ${config.port}, провайдер ИИ: ${config.llmProvider}`);
+  logger.log(
+    `сервер запущен на порту ${config.port}, провайдер ИИ: ${config.llmProvider}`,
+  );
 }
 
 void bootstrap();

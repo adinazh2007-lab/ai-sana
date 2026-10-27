@@ -5,6 +5,16 @@ import { AppConfigModule } from './config/config.module';
 import { AppConfigService } from './config/app-config.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { HealthModule } from './health/health.module';
+import { CountriesModule } from './countries/countries.module';
+import { UniversitiesModule } from './universities/universities.module';
+import { ScholarshipsModule } from './scholarships/scholarships.module';
+import { AttractionsModule } from './attractions/attractions.module';
+import { BudgetModule } from './budget/budget.module';
+import { StudyModule } from './study/study.module';
+import { TravelModule } from './travel/travel.module';
+import { ChatModule } from './chat/chat.module';
+import { AuthModule } from './auth/auth.module';
+import { AccountModule } from './account/account.module';
 
 @Module({
   imports: [
@@ -17,6 +27,16 @@ import { HealthModule } from './health/health.module';
       }),
     }),
     HealthModule,
+    CountriesModule,
+    UniversitiesModule,
+    ScholarshipsModule,
+    AttractionsModule,
+    BudgetModule,
+    StudyModule,
+    TravelModule,
+    ChatModule,
+    AuthModule,
+    AccountModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

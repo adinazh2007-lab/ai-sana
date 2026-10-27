@@ -10,6 +10,8 @@ datasource db {
 enum Mode {
   study
   travel
+
+  @@map("mode_enum")
 }
 
 enum AttractionCategory {
@@ -18,6 +20,8 @@ enum AttractionCategory {
   city
   food
   culture
+
+  @@map("attraction_category_enum")
 }
 
 model Country {

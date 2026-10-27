@@ -33,8 +33,10 @@ export class AppConfigService {
 
   /** Фактический провайдер: 'mock', если нужный ключ не задан, даже если LLM_PROVIDER другой. */
   get llmProvider(): LlmProviderName {
-    const requested = (this.config.get<string>('LLM_PROVIDER') ?? 'mock') as LlmProviderName;
-    if (requested === 'claude' && !this.isSet(this.anthropicApiKey)) return 'mock';
+    const requested = (this.config.get<string>('LLM_PROVIDER') ??
+      'mock') as LlmProviderName;
+    if (requested === 'claude' && !this.isSet(this.anthropicApiKey))
+      return 'mock';
     if (requested === 'openai' && !this.isSet(this.openaiApiKey)) return 'mock';
     if (requested !== 'claude' && requested !== 'openai') return 'mock';
     return requested;
@@ -45,7 +47,9 @@ export class AppConfigService {
   }
 
   get anthropicModel(): string {
-    return this.config.get<string>('ANTHROPIC_MODEL') ?? 'claude-3-5-haiku-latest';
+    return (
+      this.config.get<string>('ANTHROPIC_MODEL') ?? 'claude-3-5-haiku-latest'
+    );
   }
 
   get openaiApiKey(): string | undefined {
@@ -57,7 +61,8 @@ export class AppConfigService {
   }
 
   get openaiBaseUrl(): string {
-    const raw = this.config.get<string>('OPENAI_BASE_URL') ?? 'https://api.openai.com/v1';
+    const raw =
+      this.config.get<string>('OPENAI_BASE_URL') ?? 'https://api.openai.com/v1';
     return raw.replace(/\/+$/, '');
   }
 
