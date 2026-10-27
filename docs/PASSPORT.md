@@ -32,8 +32,8 @@ AI Travel & Study Advisor
 ## ИИ-компоненты
 
 1. Скоринг шансов (детерминированная формула, без LLM) - `ChanceService`.
-2. LLM (Claude/OpenAI, трейт `LlmProvider`) - объяснения, план, сравнение,
-   маршрут.
+2. LLM (Claude/OpenAI, абстрактный класс `LlmProvider`) - объяснения, план,
+   сравнение, маршрут.
 3. RAG - факты из PostgreSQL перед вызовом LLM.
 4. Чат-советник со стримингом (SSE).
 5. Скоринг направлений для путешествий + LLM-описание.
@@ -42,7 +42,7 @@ AI Travel & Study Advisor
 
 ## Стек
 
-Next.js (TypeScript, Tailwind) + Rust (Axum, SQLx, PostgreSQL).
+Next.js (TypeScript, Tailwind) + NestJS (TypeScript, Prisma, PostgreSQL).
 
 ## Статус на момент защиты
 

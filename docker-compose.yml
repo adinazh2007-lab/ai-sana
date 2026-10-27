@@ -32,9 +32,8 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-advisor}:${POSTGRES_PASSWORD:-advisor}@db:5432/${POSTGRES_DB:-ai_travel_advisor}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-advisor}:${POSTGRES_PASSWORD:-advisor}@db:5432/${POSTGRES_DB:-ai_travel_advisor}
       SERVER_PORT: 8080
-      RUST_LOG: ${RUST_LOG:-info,server=debug}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
       JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
       JWT_EXPIRES_HOURS: ${JWT_EXPIRES_HOURS:-168}

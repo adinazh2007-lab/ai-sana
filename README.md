@@ -10,8 +10,9 @@
 ## Стек
 
 - `web` - Next.js (App Router) + TypeScript + Tailwind CSS, шрифты Outfit/Manrope.
-- `server` - Rust (Axum + Tokio + SQLx + PostgreSQL), слои domain / repositories /
-  services / handlers / ai.
+- `server` - NestJS (TypeScript, Prisma, PostgreSQL), слои domain / services /
+  handlers (controllers) / ai. Старая Rust-версия временно в
+  `server-rust-legacy/` до подтверждённого переноса.
 
 ## Быстрый запуск (Docker)
 
@@ -49,19 +50,29 @@ ANTHROPIC_API_KEY=sk-...
 ```bash
 cd server
 cp ../.env.example .env
+npm install
 # поднять только PostgreSQL из docker-compose:
 docker compose -f ../docker-compose.yml up -d db
-cargo run
+npx prisma migrate deploy   # применить схему
+npx prisma db seed          # демо-данные (безопасно повторять - идемпотентно)
+npm run start:dev
 ```
 
 Юнит-тесты сервисов и AI-слоя (ChanceService, BudgetService, парсинг JSON от
-LLM) не требуют базы данных. e2e-тесты (`server/tests/e2e.rs`) поднимают
-реальный роутер и требуют запущенный PostgreSQL:
+LLM, MockProvider) не требуют базы данных:
+
+```bash
+cd server
+npm test
+```
+
+e2e-тесты (`server/test/app.e2e-spec.ts`) поднимают реальное приложение и
+требуют запущенный и засеянный PostgreSQL:
 
 ```bash
 cd server
 docker compose -f ../docker-compose.yml up -d db   # если ещё не запущен
-cargo test
+npm run test:e2e
 ```
 
 ### Frontend
@@ -72,9 +83,10 @@ npm install
 npm run dev
 ```
 
-Next.js проксирует `/api/*` на Rust-бэкенд через `rewrites` в
-`next.config.ts` (переменная `API_INTERNAL_URL`, по умолчанию
-`http://localhost:8080`).
+Next.js проксирует `/api/*` на бэкенд через route handler
+`app/api/[...path]/route.ts` (не `rewrites()` в `next.config.ts` - см.
+"Ключевые решения" в [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)),
+переменная `API_INTERNAL_URL`, по умолчанию `http://localhost:8080`.
 
 ## Структура репозитория
 
@@ -89,19 +101,20 @@ Next.js проксирует `/api/*` на Rust-бэкенд через `rewrite
   app/travel/page.tsx                  Подбор поездки
   app/travel/country/[slug]/page.tsx   Страна + достопримечательности
   components/  lib/api.ts  lib/types.ts
-/server             Rust
+/server             NestJS
   src/domain/        Country, University, Scholarship, Attraction, User,
-                     StudentProfile, Recommendation, PlanItem
-  src/repositories/  трейты + реализации на SQLx
-  src/services/      ChanceService, AdvisorService, PlanService,
-                      CompareService, BudgetService, TravelService,
-                      ChatService, AuthService
-  src/ai/            LlmProvider (trait), Mock/Claude/OpenAi, prompts, rag.rs
-  src/handlers/      HTTP-роуты Axum
-  migrations/        схема + демо-seed: 8 стран для учёбы (Германия, Чехия,
-                     Южная Корея, Польша, Малайзия, Китай, ОАЭ, США) и 7 для
-                     путешествий (Грузия, Турция, Кыргызстан, Узбекистан,
-                     Азербайджан, Таиланд, Египет)
+                     StudentProfile, Recommendation-типы, PlanItem
+  src/{countries,universities,scholarships,attractions}/  модули-справочники
+  src/study/         ChanceService, AdvisorService, PlanService, CompareService
+  src/travel/, src/budget/, src/chat/, src/auth/, src/account/
+  src/ai/            LlmProvider (абстрактный класс), Mock/Claude/OpenAi,
+                     prompts.ts, rag.service.ts, complete-json.ts
+  prisma/schema.prisma, prisma/migrations/, prisma/seed.ts - схема и демо-seed:
+                     8 стран для учёбы (Германия, Чехия, Южная Корея, Польша,
+                     Малайзия, Китай, ОАЭ, США) и 7 для путешествий (Грузия,
+                     Турция, Кыргызстан, Узбекистан, Азербайджан, Таиланд,
+                     Египет)
+/server-rust-legacy Старая Rust-версия (до подтверждения - не удалять)
 docs/
   ARCHITECTURE.md    слои, поток запроса, принятые решения
   PASSPORT.md         заготовка паспорта проекта для защиты
