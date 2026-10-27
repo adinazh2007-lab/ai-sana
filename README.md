@@ -98,8 +98,8 @@ Next.js проксирует `/api/*` на Rust-бэкенд через `rewrite
                       ChatService, AuthService
   src/ai/            LlmProvider (trait), Mock/Claude/OpenAi, prompts, rag.rs
   src/handlers/      HTTP-роуты Axum
-  migrations/        схема + демо-seed: 7 стран для учёбы (Германия, Чехия,
-                     Южная Корея, Польша, Малайзия, Китай, ОАЭ) и 7 для
+  migrations/        схема + демо-seed: 8 стран для учёбы (Германия, Чехия,
+                     Южная Корея, Польша, Малайзия, Китай, ОАЭ, США) и 7 для
                      путешествий (Грузия, Турция, Кыргызстан, Узбекистан,
                      Азербайджан, Таиланд, Египет)
 docs/

@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 type Props = {
   mode?: "study" | "travel";
   className?: string;
@@ -17,12 +19,13 @@ export default function SkyBackground({ mode = "study", className = "" }: Props)
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] overflow-hidden ${className}`}
+      className={`pointer-events-none absolute inset-0 -z-10 overflow-hidden ${className}`}
+      style={{ background: hillNear }}
     >
       <svg
         viewBox="0 0 1440 560"
         preserveAspectRatio="xMidYMin slice"
-        className="h-full w-full"
+        className="absolute inset-x-0 top-0 h-[560px] w-full"
       >
         <defs>
           <linearGradient id="sky-gradient" x1="0" y1="0" x2="0" y2="1">
@@ -54,6 +57,14 @@ export default function SkyBackground({ mode = "study", className = "" }: Props)
           fill={hillNear}
         />
       </svg>
+
+      <Image
+        src="/logo-watermark.png"
+        alt=""
+        width={298}
+        height={274}
+        className="absolute right-3 top-20 w-[170px] rotate-6 opacity-60 sm:right-10 sm:top-24 sm:w-[230px]"
+      />
     </div>
   );
 }

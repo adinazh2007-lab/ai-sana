@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -26,17 +27,14 @@ export default function Header() {
     <header className="sticky top-0 z-20 border-b border-white/60 bg-white/70 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <Link href="/" className="flex items-center gap-2 font-heading text-lg font-bold text-navy">
-          <span
-            className="flex h-9 w-9 items-center justify-center rounded-[14px] text-white"
-            style={{
-              background:
-                mode === "travel"
-                  ? "linear-gradient(135deg,#12A89A,#FF8A3D)"
-                  : "linear-gradient(135deg,#1565D8,#0B2A4A)",
-            }}
-          >
-            AI
-          </span>
+          <Image
+            src="/logo.png"
+            alt="AI Sana"
+            width={60}
+            height={60}
+            className="h-[60px] w-[60px] rounded-[14px]"
+            priority
+          />
           <span className="hidden sm:inline">AI Travel &amp; Study Advisor</span>
         </Link>
 
