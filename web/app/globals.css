@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Тёмная тема переключается классом .dark на <html> (ThemeToggle.tsx),
+   а не только media-запросом, поэтому используем кастомный вариант Tailwind v4. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --color-navy: #0b2a4a;
   --color-blue: #1565d8;
@@ -9,6 +13,25 @@
   --color-bg: #f2f8fc;
   --color-ink: #0b2a4a;
   --color-muted: #5b7a93;
+  --color-surface: #ffffff;
+  --color-track-empty: #e2edf5;
+  --color-tint-study: #e8f1fd;
+  --color-tint-travel: #e3fbf4;
+}
+
+.dark {
+  --color-navy: #e7eef7;
+  --color-blue: #5b9bff;
+  --color-teal: #2dd4c0;
+  --color-teal-dark: #2bbfa9;
+  --color-orange: #ffa15c;
+  --color-bg: #0a1726;
+  --color-ink: #e7eef7;
+  --color-muted: #93acc4;
+  --color-surface: #122236;
+  --color-track-empty: #1b3350;
+  --color-tint-study: #16304f;
+  --color-tint-travel: #123a34;
 }
 
 @theme inline {
@@ -20,14 +43,23 @@
   --color-bg: var(--color-bg);
   --color-ink: var(--color-ink);
   --color-muted: var(--color-muted);
+  --color-surface: var(--color-surface);
   --font-heading: var(--font-outfit);
   --font-body: var(--font-manrope);
+}
+
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
 }
 
 html,
 body {
   background: var(--color-bg);
   color: var(--color-ink);
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 body {
@@ -53,9 +85,24 @@ h4,
 
 /* Общая карточка со скруглением и мягкой тенью, используется во всех экранах */
 .card-soft {
-  background: #ffffff;
+  background: var(--color-surface);
   border-radius: 24px;
   box-shadow: 0 12px 32px -12px rgba(11, 42, 74, 0.18);
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--color-navy) 12%, transparent);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 14px;
+}
+.input:focus {
+  outline: none;
+  border-color: var(--color-blue);
 }
 
 .chip {
@@ -77,7 +124,7 @@ h4,
   width: 6px;
 }
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background: rgba(11, 42, 74, 0.2);
+  background: color-mix(in srgb, var(--color-navy) 20%, transparent);
   border-radius: 999px;
 }
 
@@ -92,7 +139,7 @@ h4,
   height: 24px;
   width: 24px;
   border-radius: 999px;
-  border: 2px solid #ffffff;
+  border: 2px solid var(--color-surface);
   box-shadow: 0 2px 6px rgba(11, 42, 74, 0.35);
   cursor: pointer;
 }
@@ -100,7 +147,7 @@ h4,
   height: 24px;
   width: 24px;
   border-radius: 999px;
-  border: 2px solid #ffffff;
+  border: 2px solid var(--color-surface);
   box-shadow: 0 2px 6px rgba(11, 42, 74, 0.35);
   cursor: pointer;
 }

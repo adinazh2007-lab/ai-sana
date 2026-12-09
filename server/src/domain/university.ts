@@ -10,6 +10,7 @@ export interface UniversityData {
   minGpa: number;
   minIelts: number;
   website: string | null;
+  imageUrl?: string | null;
   isDemoData: boolean;
 }
 
@@ -24,6 +25,7 @@ export class University implements DemoFlagged, UniversityData {
   readonly minGpa: number;
   readonly minIelts: number;
   readonly website: string | null;
+  readonly imageUrl: string | null;
   readonly isDemoData: boolean;
 
   constructor(data: UniversityData) {
@@ -36,6 +38,7 @@ export class University implements DemoFlagged, UniversityData {
     this.minGpa = data.minGpa;
     this.minIelts = data.minIelts;
     this.website = data.website;
+    this.imageUrl = data.imageUrl ?? null;
     this.isDemoData = data.isDemoData;
   }
 

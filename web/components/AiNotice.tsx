@@ -34,7 +34,7 @@ export function DemoBadge({ show = true }: { show?: boolean }) {
 /** Блок ошибки с кнопкой "Повторить". */
 export function AiError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="card-soft flex flex-col items-start gap-3 border border-red-100 p-5">
+    <div className="card-soft flex flex-col items-start gap-3 border border-red-100 p-5 dark:border-red-500/30">
       <p className="text-sm font-semibold text-navy">
         Не удалось получить ответ ИИ: {message}
       </p>

@@ -2,6 +2,16 @@
  * Переносит демо-данные из server-rust-legacy/migrations/000{2,3,4}_*.sql.
  * Все цифры учебные (is_demo_data = true), проверяйте на официальных сайтах.
  *
+ * country.avgMonthlyCostUsd пересчитан не из головы, а по открытым данным
+ * Всемирного банка: price_level = GDP per capita (NY.GDP.PCAP.CD) / GDP per
+ * capita по ППС (NY.GDP.PCAP.PP.CD) - насколько страна дороже/дешевле США по
+ * общему уровню цен (США = 1.0). Новое значение = 2000 USD (прежняя оценка
+ * для США) * price_level страны. Это всё ещё приближение (общий уровень цен
+ * экономики, не специально бюджет студента), поэтому isDemoData остаётся
+ * true, но ценность отличий между странами теперь из реальной статистики, а
+ * не придумана. Подробности и исходные коэффициенты - в
+ * docs/ARCHITECTURE.md#стоимость-жизни-avgmonthlycostusd.
+ *
  * Идемпотентность: если в countries уже что-то есть, сидирование пропускается
  * целиком (как и в Rust-версии, где seed - это sqlx-миграция, применяемая
  * ровно один раз; здесь такой же эффект получаем проверкой, а не upsert'ом
@@ -34,6 +44,8 @@ interface UniversitySeed {
   minGpa: number;
   minIelts: number;
   website: string;
+  /** Логотип/эмблема вуза с Wikipedia (REST summary API, originalimage/thumbnail) — реальных фото кампуса для всех нашлось не у всех. */
+  imageUrl?: string;
 }
 
 interface ScholarshipSeed {
@@ -63,7 +75,7 @@ const countries: CountrySeed[] = [
       'Сильные технические и инженерные программы, много стипендий для иностранцев, доступная жизнь по сравнению с Европой.',
     languages: ['Корейский', 'Английский'],
     currency: 'KRW',
-    avgMonthlyCostUsd: 900,
+    avgMonthlyCostUsd: 1148, // World Bank price_level 0.574 x $2000 (анкор - США)
     englishFriendly: true,
     bestSeason: null,
   },
@@ -76,7 +88,7 @@ const countries: CountrySeed[] = [
       'Бесплатное или дешёвое обучение в государственных вузах, сильная инженерная школа, много программ на английском в магистратуре.',
     languages: ['Немецкий', 'Английский'],
     currency: 'EUR',
-    avgMonthlyCostUsd: 850,
+    avgMonthlyCostUsd: 1605, // World Bank price_level 0.802 x $2000 (анкор - США)
     englishFriendly: true,
     bestSeason: null,
   },
@@ -89,7 +101,7 @@ const countries: CountrySeed[] = [
       'Невысокая стоимость жизни, вузы с программами на английском, удобное расположение в центре Европы.',
     languages: ['Чешский', 'Английский'],
     currency: 'CZK',
-    avgMonthlyCostUsd: 700,
+    avgMonthlyCostUsd: 1188, // World Bank price_level 0.594 x $2000 (анкор - США)
     englishFriendly: true,
     bestSeason: null,
   },
@@ -102,7 +114,7 @@ const countries: CountrySeed[] = [
       'Горы, старые города и виноделие в одной поездке, виза не нужна для многих стран, доступные цены.',
     languages: ['Грузинский', 'Русский'],
     currency: 'GEL',
-    avgMonthlyCostUsd: 600,
+    avgMonthlyCostUsd: 659, // World Bank price_level 0.329 x $2000 (анкор - США)
     englishFriendly: false,
     bestSeason: 'autumn',
   },
@@ -115,7 +127,7 @@ const countries: CountrySeed[] = [
       'Пляжи, история и восточный колорит, развитая туристическая инфраструктура, разнообразные бюджеты поездок.',
     languages: ['Турецкий'],
     currency: 'TRY',
-    avgMonthlyCostUsd: 650,
+    avgMonthlyCostUsd: 821, // World Bank price_level 0.411 x $2000 (анкор - США)
     englishFriendly: false,
     bestSeason: 'spring',
   },
@@ -128,7 +140,7 @@ const countries: CountrySeed[] = [
       'Горные озёра и треккинг, минимальные визовые требования для многих стран, низкие цены на жильё и еду.',
     languages: ['Киргизский', 'Русский'],
     currency: 'KGS',
-    avgMonthlyCostUsd: 450,
+    avgMonthlyCostUsd: 668, // World Bank price_level 0.334 x $2000 (анкор - США)
     englishFriendly: false,
     bestSeason: 'summer',
   },
@@ -142,7 +154,7 @@ const countries: CountrySeed[] = [
       'Доступное обучение в ЕС, много программ на английском, близость к другим европейским странам.',
     languages: ['Польский', 'Английский'],
     currency: 'PLN',
-    avgMonthlyCostUsd: 600,
+    avgMonthlyCostUsd: 1047, // World Bank price_level 0.524 x $2000 (анкор - США)
     englishFriendly: true,
     bestSeason: null,
   },
@@ -155,7 +167,7 @@ const countries: CountrySeed[] = [
       'Недорогое образование с британскими и австралийскими партнёрскими программами, тёплый климат.',
     languages: ['Малайский', 'Английский'],
     currency: 'MYR',
-    avgMonthlyCostUsd: 500,
+    avgMonthlyCostUsd: 633, // World Bank price_level 0.316 x $2000 (анкор - США)
     englishFriendly: true,
     bestSeason: null,
   },
@@ -168,7 +180,7 @@ const countries: CountrySeed[] = [
       'Сильные технические вузы, крупные государственные стипендии, растущее число программ на английском.',
     languages: ['Китайский', 'Английский'],
     currency: 'CNY',
-    avgMonthlyCostUsd: 500,
+    avgMonthlyCostUsd: 945, // World Bank price_level 0.473 x $2000 (анкор - США)
     englishFriendly: true,
     bestSeason: null,
   },
@@ -181,7 +193,7 @@ const countries: CountrySeed[] = [
       'Кампусы международных университетов, современная инфраструктура, обучение преимущественно на английском.',
     languages: ['Арабский', 'Английский'],
     currency: 'AED',
-    avgMonthlyCostUsd: 900,
+    avgMonthlyCostUsd: 1267, // World Bank price_level 0.634 x $2000 (анкор - США)
     englishFriendly: true,
     bestSeason: null,
   },
@@ -193,7 +205,7 @@ const countries: CountrySeed[] = [
     summary: 'Древние города Шёлкового пути, архитектура Самарканда и Бухары, доступные цены.',
     languages: ['Узбекский', 'Русский'],
     currency: 'UZS',
-    avgMonthlyCostUsd: 400,
+    avgMonthlyCostUsd: 584, // World Bank price_level 0.292 x $2000 (анкор - США)
     englishFriendly: false,
     bestSeason: 'spring',
   },
@@ -206,7 +218,7 @@ const countries: CountrySeed[] = [
       'Контраст современного Баку и горных деревень, кавказская кухня, виза не нужна для многих стран.',
     languages: ['Азербайджанский', 'Русский'],
     currency: 'AZN',
-    avgMonthlyCostUsd: 500,
+    avgMonthlyCostUsd: 568, // World Bank price_level 0.284 x $2000 (анкор - США)
     englishFriendly: false,
     bestSeason: 'autumn',
   },
@@ -218,9 +230,21 @@ const countries: CountrySeed[] = [
     summary: 'Пляжи, храмы и уличная еда, развитая туристическая инфраструктура на любой бюджет.',
     languages: ['Тайский', 'Английский'],
     currency: 'THB',
-    avgMonthlyCostUsd: 600,
+    avgMonthlyCostUsd: 614, // World Bank price_level 0.307 x $2000 (анкор - США)
     englishFriendly: true,
     bestSeason: 'winter',
+  },
+  {
+    slug: 'indonesia',
+    name: 'Индонезия',
+    region: 'Юго-Восточная Азия',
+    mode: 'travel',
+    summary: 'Бали с его пляжами, рисовыми террасами и храмами, йога- и сёрф-культура, развитая туристическая инфраструктура.',
+    languages: ['Индонезийский', 'Английский'],
+    currency: 'IDR',
+    avgMonthlyCostUsd: 681, // World Bank price_level 0.340 x $2000 (анкор - США)
+    englishFriendly: true,
+    bestSeason: 'summer',
   },
   {
     slug: 'egypt',
@@ -230,7 +254,7 @@ const countries: CountrySeed[] = [
     summary: 'Древние пирамиды и храмы, Красное море для дайвинга, доступные пакетные туры.',
     languages: ['Арабский', 'Английский'],
     currency: 'EGP',
-    avgMonthlyCostUsd: 450,
+    avgMonthlyCostUsd: 305, // World Bank price_level 0.153 x $2000 (анкор - США)
     englishFriendly: true,
     bestSeason: 'winter',
   },
@@ -247,36 +271,36 @@ const countries: CountrySeed[] = [
       'Правила и сроки уточняй на сайте посольства.',
     languages: ['Английский'],
     currency: 'USD',
-    avgMonthlyCostUsd: 2000,
+    avgMonthlyCostUsd: 2000, // анкор (price_level США = 1.0 по определению)
     englishFriendly: true,
     bestSeason: null,
   },
 ];
 
 const universities: UniversitySeed[] = [
-  { countrySlug: 'south-korea', name: 'Корейский университет (Korea University)', city: 'Сеул', englishPrograms: true, tuitionUsdPerYear: 8000, minGpa: 3.3, minIelts: 6.0, website: 'https://www.korea.ac.kr' },
-  { countrySlug: 'south-korea', name: 'Университет Йонсей', city: 'Сеул', englishPrograms: true, tuitionUsdPerYear: 9000, minGpa: 3.4, minIelts: 6.0, website: 'https://www.yonsei.ac.kr' },
-  { countrySlug: 'south-korea', name: 'KAIST', city: 'Тэджон', englishPrograms: true, tuitionUsdPerYear: 7000, minGpa: 3.6, minIelts: 6.5, website: 'https://www.kaist.ac.kr' },
-  { countrySlug: 'germany', name: 'Мюнхенский технический университет (TUM)', city: 'Мюнхен', englishPrograms: true, tuitionUsdPerYear: 0, minGpa: 3.3, minIelts: 6.5, website: 'https://www.tum.de' },
-  { countrySlug: 'germany', name: 'RWTH Aachen', city: 'Аахен', englishPrograms: true, tuitionUsdPerYear: 0, minGpa: 3.2, minIelts: 6.0, website: 'https://www.rwth-aachen.de' },
-  { countrySlug: 'germany', name: 'Берлинский университет имени Гумбольдта', city: 'Берлин', englishPrograms: true, tuitionUsdPerYear: 0, minGpa: 3.3, minIelts: 6.5, website: 'https://www.hu-berlin.de' },
-  { countrySlug: 'czechia', name: 'Карлов университет', city: 'Прага', englishPrograms: true, tuitionUsdPerYear: 4000, minGpa: 3.0, minIelts: 6.0, website: 'https://www.cuni.cz' },
-  { countrySlug: 'czechia', name: 'Чешский технический университет (CTU)', city: 'Прага', englishPrograms: true, tuitionUsdPerYear: 3500, minGpa: 3.0, minIelts: 6.0, website: 'https://www.cvut.cz' },
-  { countrySlug: 'poland', name: 'Варшавский университет', city: 'Варшава', englishPrograms: true, tuitionUsdPerYear: 3500, minGpa: 3.0, minIelts: 6.0, website: 'https://www.uw.edu.pl' },
-  { countrySlug: 'poland', name: 'Ягеллонский университет', city: 'Краков', englishPrograms: true, tuitionUsdPerYear: 3800, minGpa: 3.1, minIelts: 6.0, website: 'https://www.uj.edu.pl' },
-  { countrySlug: 'poland', name: 'Варшавская политехника', city: 'Варшава', englishPrograms: true, tuitionUsdPerYear: 3000, minGpa: 3.0, minIelts: 5.5, website: 'https://www.pw.edu.pl' },
+  { countrySlug: 'south-korea', name: 'Корейский университет (Korea University)', city: 'Сеул', englishPrograms: true, tuitionUsdPerYear: 8000, minGpa: 3.3, minIelts: 6.0, website: 'https://www.korea.ac.kr', imageUrl: 'https://upload.wikimedia.org/wikipedia/en/thumb/f/f6/Korea_University_Global_Symbol.svg/250px-Korea_University_Global_Symbol.svg.png' },
+  { countrySlug: 'south-korea', name: 'Университет Йонсей', city: 'Сеул', englishPrograms: true, tuitionUsdPerYear: 9000, minGpa: 3.4, minIelts: 6.0, website: 'https://www.yonsei.ac.kr', imageUrl: 'https://upload.wikimedia.org/wikipedia/en/thumb/9/95/YonseiUniversityEmblem.svg/250px-YonseiUniversityEmblem.svg.png' },
+  { countrySlug: 'south-korea', name: 'KAIST', city: 'Тэджон', englishPrograms: true, tuitionUsdPerYear: 7000, minGpa: 3.6, minIelts: 6.5, website: 'https://www.kaist.ac.kr', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/KAIST_logo.svg/250px-KAIST_logo.svg.png' },
+  { countrySlug: 'germany', name: 'Мюнхенский технический университет (TUM)', city: 'Мюнхен', englishPrograms: true, tuitionUsdPerYear: 0, minGpa: 3.3, minIelts: 6.5, website: 'https://www.tum.de', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Logo_of_the_Technical_University_of_Munich.svg/500px-Logo_of_the_Technical_University_of_Munich.svg.png' },
+  { countrySlug: 'germany', name: 'RWTH Aachen', city: 'Аахен', englishPrograms: true, tuitionUsdPerYear: 0, minGpa: 3.2, minIelts: 6.0, website: 'https://www.rwth-aachen.de', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/0/0a/SuperC_-_bei_Nacht.jpg' },
+  { countrySlug: 'germany', name: 'Берлинский университет имени Гумбольдта', city: 'Берлин', englishPrograms: true, tuitionUsdPerYear: 0, minGpa: 3.3, minIelts: 6.5, website: 'https://www.hu-berlin.de', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Huberlin-logo.svg/960px-Huberlin-logo.svg.png' },
+  { countrySlug: 'czechia', name: 'Карлов университет', city: 'Прага', englishPrograms: true, tuitionUsdPerYear: 4000, minGpa: 3.0, minIelts: 6.0, website: 'https://www.cuni.cz', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Charles-University-symbol-4.svg/330px-Charles-University-symbol-4.svg.png' },
+  { countrySlug: 'czechia', name: 'Чешский технический университет (CTU)', city: 'Прага', englishPrograms: true, tuitionUsdPerYear: 3500, minGpa: 3.0, minIelts: 6.0, website: 'https://www.cvut.cz', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/CVUT_znak.svg/250px-CVUT_znak.svg.png' },
+  { countrySlug: 'poland', name: 'Варшавский университет', city: 'Варшава', englishPrograms: true, tuitionUsdPerYear: 3500, minGpa: 3.0, minIelts: 6.0, website: 'https://www.uw.edu.pl', imageUrl: 'https://upload.wikimedia.org/wikipedia/en/thumb/3/31/POL_University_of_Warsaw_logo.svg/330px-POL_University_of_Warsaw_logo.svg.png' },
+  { countrySlug: 'poland', name: 'Ягеллонский университет', city: 'Краков', englishPrograms: true, tuitionUsdPerYear: 3800, minGpa: 3.1, minIelts: 6.0, website: 'https://www.uj.edu.pl', imageUrl: 'https://upload.wikimedia.org/wikipedia/en/thumb/5/59/POL_Jagiellonian_University_logo.svg/120px-POL_Jagiellonian_University_logo.svg.png' },
+  { countrySlug: 'poland', name: 'Варшавская политехника', city: 'Варшава', englishPrograms: true, tuitionUsdPerYear: 3000, minGpa: 3.0, minIelts: 5.5, website: 'https://www.pw.edu.pl', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Gmach_G%C5%82%C3%B3wny_Politechniki_Warszawskiej_2018.jpg/960px-Gmach_G%C5%82%C3%B3wny_Politechniki_Warszawskiej_2018.jpg' },
   { countrySlug: 'malaysia', name: 'University of Malaya', city: 'Куала-Лумпур', englishPrograms: true, tuitionUsdPerYear: 4000, minGpa: 3.0, minIelts: 6.0, website: 'https://www.um.edu.my' },
-  { countrySlug: 'malaysia', name: 'Universiti Putra Malaysia', city: 'Серданг', englishPrograms: true, tuitionUsdPerYear: 3200, minGpa: 2.8, minIelts: 5.5, website: 'https://www.upm.edu.my' },
-  { countrySlug: 'china', name: 'Университет Цинхуа', city: 'Пекин', englishPrograms: true, tuitionUsdPerYear: 5000, minGpa: 3.5, minIelts: 6.5, website: 'https://www.tsinghua.edu.cn' },
-  { countrySlug: 'china', name: 'Университет Фудань', city: 'Шанхай', englishPrograms: true, tuitionUsdPerYear: 4500, minGpa: 3.3, minIelts: 6.0, website: 'https://www.fudan.edu.cn' },
-  { countrySlug: 'uae', name: 'American University of Sharjah', city: 'Шарджа', englishPrograms: true, tuitionUsdPerYear: 15000, minGpa: 3.2, minIelts: 6.5, website: 'https://www.aus.edu' },
+  { countrySlug: 'malaysia', name: 'Universiti Putra Malaysia', city: 'Серданг', englishPrograms: true, tuitionUsdPerYear: 3200, minGpa: 2.8, minIelts: 5.5, website: 'https://www.upm.edu.my', imageUrl: 'https://upload.wikimedia.org/wikipedia/en/a/a3/Coat_of_Arms_of_Universiti_Putra_Malaysia.png' },
+  { countrySlug: 'china', name: 'Университет Цинхуа', city: 'Пекин', englishPrograms: true, tuitionUsdPerYear: 5000, minGpa: 3.5, minIelts: 6.5, website: 'https://www.tsinghua.edu.cn', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Tsinghua_University_Logo.svg/330px-Tsinghua_University_Logo.svg.png' },
+  { countrySlug: 'china', name: 'Университет Фудань', city: 'Шанхай', englishPrograms: true, tuitionUsdPerYear: 4500, minGpa: 3.3, minIelts: 6.0, website: 'https://www.fudan.edu.cn', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Fudan_University_Logo.svg/960px-Fudan_University_Logo.svg.png' },
+  { countrySlug: 'uae', name: 'American University of Sharjah', city: 'Шарджа', englishPrograms: true, tuitionUsdPerYear: 15000, minGpa: 3.2, minIelts: 6.5, website: 'https://www.aus.edu', imageUrl: 'https://upload.wikimedia.org/wikipedia/en/c/c8/American_University_of_Sharjah_%28emblem%29.png' },
   { countrySlug: 'uae', name: 'University of Dubai', city: 'Дубай', englishPrograms: true, tuitionUsdPerYear: 10000, minGpa: 3.0, minIelts: 6.0, website: 'https://www.ud.ac.ae' },
-  { countrySlug: 'usa', name: 'Массачусетский технологический институт (MIT)', city: 'Кембридж', englishPrograms: true, tuitionUsdPerYear: 57000, minGpa: 3.9, minIelts: 7.0, website: 'https://www.mit.edu' },
-  { countrySlug: 'usa', name: 'Университет Карнеги-Меллона (CMU)', city: 'Питтсбург', englishPrograms: true, tuitionUsdPerYear: 59000, minGpa: 3.8, minIelts: 7.0, website: 'https://www.cmu.edu' },
-  { countrySlug: 'usa', name: 'Технологический институт Джорджии (Georgia Tech)', city: 'Атланта', englishPrograms: true, tuitionUsdPerYear: 33000, minGpa: 3.6, minIelts: 6.5, website: 'https://www.gatech.edu' },
-  { countrySlug: 'usa', name: 'Университет Иллинойса в Урбане-Шампейне (UIUC)', city: 'Урбана-Шампейн', englishPrograms: true, tuitionUsdPerYear: 34000, minGpa: 3.5, minIelts: 6.5, website: 'https://illinois.edu' },
-  { countrySlug: 'usa', name: 'Университет штата Аризона (Темпе)', city: 'Темпе', englishPrograms: true, tuitionUsdPerYear: 29000, minGpa: 3.0, minIelts: 6.0, website: 'https://www.asu.edu' },
-  { countrySlug: 'usa', name: 'Университет Аризоны (Тусон)', city: 'Тусон', englishPrograms: true, tuitionUsdPerYear: 28000, minGpa: 3.0, minIelts: 6.0, website: 'https://www.arizona.edu' },
+  { countrySlug: 'usa', name: 'Массачусетский технологический институт (MIT)', city: 'Кембридж', englishPrograms: true, tuitionUsdPerYear: 57000, minGpa: 3.9, minIelts: 7.0, website: 'https://www.mit.edu', imageUrl: 'https://upload.wikimedia.org/wikipedia/en/thumb/4/44/MIT_Seal.svg/330px-MIT_Seal.svg.png' },
+  { countrySlug: 'usa', name: 'Университет Карнеги-Меллона (CMU)', city: 'Питтсбург', englishPrograms: true, tuitionUsdPerYear: 59000, minGpa: 3.8, minIelts: 7.0, website: 'https://www.cmu.edu', imageUrl: 'https://upload.wikimedia.org/wikipedia/en/thumb/b/bb/Carnegie_Mellon_University_seal.svg/330px-Carnegie_Mellon_University_seal.svg.png' },
+  { countrySlug: 'usa', name: 'Технологический институт Джорджии (Georgia Tech)', city: 'Атланта', englishPrograms: true, tuitionUsdPerYear: 33000, minGpa: 3.6, minIelts: 6.5, website: 'https://www.gatech.edu', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Georgia_Tech_seal.svg/960px-Georgia_Tech_seal.svg.png' },
+  { countrySlug: 'usa', name: 'Университет Иллинойса в Урбане-Шампейне (UIUC)', city: 'Урбана-Шампейн', englishPrograms: true, tuitionUsdPerYear: 34000, minGpa: 3.5, minIelts: 6.5, website: 'https://illinois.edu', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/University_of_Illinois_seal.svg/250px-University_of_Illinois_seal.svg.png' },
+  { countrySlug: 'usa', name: 'Университет штата Аризона (Темпе)', city: 'Темпе', englishPrograms: true, tuitionUsdPerYear: 29000, minGpa: 3.0, minIelts: 6.0, website: 'https://www.asu.edu', imageUrl: 'https://upload.wikimedia.org/wikipedia/en/thumb/a/a1/Arizona_State_University_seal.svg/250px-Arizona_State_University_seal.svg.png' },
+  { countrySlug: 'usa', name: 'Университет Аризоны (Тусон)', city: 'Тусон', englishPrograms: true, tuitionUsdPerYear: 28000, minGpa: 3.0, minIelts: 6.0, website: 'https://www.arizona.edu', imageUrl: 'https://upload.wikimedia.org/wikipedia/en/thumb/e/e4/University_of_Arizona_seal.svg/250px-University_of_Arizona_seal.svg.png' },
 ];
 
 const scholarships: ScholarshipSeed[] = [
@@ -321,6 +345,11 @@ const attractions: AttractionSeed[] = [
   { countrySlug: 'thailand', name: 'Пхукет', category: 'nature', description: 'Крупнейший остров Таиланда с пляжами и дайвингом.' },
   { countrySlug: 'thailand', name: 'Чиангмай', category: 'culture', description: 'Город храмов на севере страны, фестиваль фонарей Йи Пен.' },
   { countrySlug: 'thailand', name: 'Аюттхая', category: 'history', description: 'Руины древней столицы Сиама, объект ЮНЕСКО.' },
+  { countrySlug: 'indonesia', name: 'Убуд (Бали)', category: 'culture', description: 'Рисовые террасы Тегалаланг, йога-центры и художественные галереи в сердце острова.' },
+  { countrySlug: 'indonesia', name: 'Кута и Семиньяк (Бали)', category: 'nature', description: 'Пляжи для сёрфинга, закаты и пляжные клубы на юге острова.' },
+  { countrySlug: 'indonesia', name: 'Танах-Лот (Бали)', category: 'history', description: 'Храм на скале посреди океана - один из самых узнаваемых символов Бали.' },
+  { countrySlug: 'indonesia', name: 'Вулкан Батур (Бали)', category: 'nature', description: 'Восхождение на действующий вулкан ради рассвета над кратерным озером.' },
+  { countrySlug: 'indonesia', name: 'Улувату (Бали)', category: 'culture', description: 'Храм на утёсе над океаном и традиционные танцы кечак на закате.' },
   { countrySlug: 'egypt', name: 'Пирамиды Гизы', category: 'history', description: 'Великие пирамиды и Сфинкс на окраине Каира.' },
   { countrySlug: 'egypt', name: 'Луксор', category: 'history', description: 'Долина царей и храмовые комплексы древних Фив.' },
   { countrySlug: 'egypt', name: 'Шарм-эль-Шейх', category: 'nature', description: 'Курорт на Красном море с коралловыми рифами для дайвинга.' },

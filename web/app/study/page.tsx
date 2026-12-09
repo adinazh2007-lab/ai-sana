@@ -12,20 +12,49 @@ import { SkeletonCardRow } from "@/components/Skeleton";
 import Skeleton from "@/components/Skeleton";
 import ChatWidget from "@/components/ChatWidget";
 import { api, ApiError } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 import type { ChanceInput, ChancesResponse, RecommendResponse } from "@/lib/types";
 
 const FIELDS = ["IT и инженерия", "Бизнес", "Медицина", "Искусство", "Естественные науки"];
 
 export default function StudyPage() {
+  const { user, updateProfile } = useAuth();
+
   const [gpa, setGpa] = useState(3.5);
   const [ielts, setIelts] = useState(6.5);
   const [budget, setBudget] = useState(600);
   const [field, setField] = useState(FIELDS[0]);
+  const [profileFilled, setProfileFilled] = useState(false);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+
+  // Для вошедшего пользователя один раз подставляем значения из профиля -
+  // легитимная синхронизация с внешним состоянием (профиль грузится асинхронно),
+  // но set-state-in-effect не отличает её от антипаттерна.
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    if (!user || profileFilled) return;
+    if (user.gpa != null) setGpa(user.gpa);
+    if (user.ielts != null) setIelts(user.ielts);
+    if (user.monthlyBudget != null) setBudget(user.monthlyBudget);
+    if (user.targetField) setField(user.targetField);
+    setProfileFilled(true);
+  }, [user, profileFilled]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const input: ChanceInput = useMemo(
     () => ({ gpa, ielts, budgetUsd: budget, field }),
     [gpa, ielts, budget, field],
   );
+
+  async function saveToProfile() {
+    setSaveState("saving");
+    try {
+      await updateProfile({ gpa, ielts, monthlyBudget: budget, targetField: field });
+      setSaveState("saved");
+    } catch {
+      setSaveState("error");
+    }
+  }
 
   const [chances, setChances] = useState<ChancesResponse | null>(null);
   const [chancesError, setChancesError] = useState<string | null>(null);
@@ -59,7 +88,10 @@ export default function StudyPage() {
     setRecommendError(null);
     api
       .studyRecommend(input)
-      .then(setRecommend)
+      .then((res) => {
+        setRecommend(res);
+        if (user) api.recordHistory("study_recommend", input).catch(() => {});
+      })
       .catch((e) => setRecommendError(e instanceof ApiError ? e.message : "Не удалось загрузить рекомендации"))
       .finally(() => setRecommendLoading(false));
   }
@@ -99,6 +131,21 @@ export default function StudyPage() {
                 ))}
               </div>
             </div>
+
+            {user && (
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={saveToProfile}
+                  disabled={saveState === "saving"}
+                  className="min-h-[44px] rounded-full bg-(--color-surface) px-4 text-sm font-bold text-navy shadow-sm hover:bg-navy/5 disabled:opacity-60"
+                >
+                  {saveState === "saving" ? "Сохраняем..." : "Сохранить мои данные в профиль"}
+                </button>
+                {saveState === "saved" && <span className="text-sm font-semibold text-teal-dark">Сохранено</span>}
+                {saveState === "error" && <span className="text-sm font-semibold text-red-600">Ошибка</span>}
+              </div>
+            )}
           </section>
 
           <section>
@@ -179,14 +226,20 @@ export default function StudyPage() {
 
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
+                href="/study/plan"
+                className="min-h-[44px] rounded-full bg-blue px-5 py-2 text-sm font-bold text-white shadow-sm hover:opacity-90 flex items-center"
+              >
+                Составить план подготовки
+              </Link>
+              <Link
                 href="/study/catalog"
-                className="min-h-[44px] rounded-full bg-white px-5 py-2 text-sm font-bold text-navy shadow-sm hover:bg-navy/5 flex items-center"
+                className="min-h-[44px] rounded-full bg-(--color-surface) px-5 py-2 text-sm font-bold text-navy shadow-sm hover:bg-navy/5 flex items-center"
               >
                 Университеты и стипендии
               </Link>
               <Link
                 href="/study/compare"
-                className="min-h-[44px] rounded-full bg-white px-5 py-2 text-sm font-bold text-navy shadow-sm hover:bg-navy/5 flex items-center"
+                className="min-h-[44px] rounded-full bg-(--color-surface) px-5 py-2 text-sm font-bold text-navy shadow-sm hover:bg-navy/5 flex items-center"
               >
                 Сравнить страны
               </Link>

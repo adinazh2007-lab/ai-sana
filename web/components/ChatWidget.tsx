@@ -122,7 +122,7 @@ export default function ChatWidget({ tone = "blue", suggestions = [] }: Props) {
               type="button"
               onClick={() => send(s)}
               disabled={isStreaming}
-              className="chip border-navy/10 bg-white text-xs disabled:opacity-50"
+              className="chip border-navy/10 bg-(--color-surface) text-xs disabled:opacity-50"
             >
               {s}
             </button>
@@ -143,7 +143,7 @@ export default function ChatWidget({ tone = "blue", suggestions = [] }: Props) {
           onChange={(e) => setInput(e.target.value)}
           placeholder="Напиши вопрос..."
           aria-label="Вопрос ИИ-советнику"
-          className="h-11 flex-1 rounded-full border border-navy/15 bg-white px-4 text-sm text-navy outline-none focus:border-blue"
+          className="h-11 flex-1 rounded-full border border-navy/15 bg-(--color-surface) px-4 text-sm text-navy outline-none focus:border-blue"
         />
         <button
           type="submit"

@@ -1,0 +1,18 @@
+{
+  "dataset": {
+    "rows": 500,
+    "source": "Kaggle Graduate Admissions (Mohan S Acharya)"
+  },
+  "correlation_with_chance_of_admit": {
+    "gpa": 0.882,
+    "ielts_from_toefl": 0.759
+  },
+  "two_feature_linear_regression": {
+    "r2": 0.792,
+    "weight_gpa": 1.722,
+    "weight_ielts": 0.443,
+    "weight_ratio_gpa_to_ielts": 3.885
+  },
+  "two_feature_classification_auc_at_0.72_threshold": 0.929,
+  "site_formula_weight_ratio_gpa_to_ielts": 1.143
+}

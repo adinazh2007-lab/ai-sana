@@ -1,4 +1,5 @@
 import { ChanceService } from './chance.service';
+import { predictChance } from './chance-model';
 import { ratio } from '../common/ratio';
 import { CountriesService } from '../countries/countries.service';
 import { UniversitiesService } from '../universities/universities.service';
@@ -28,6 +29,7 @@ function makeUniversity(
   minGpa: number,
   minIelts: number,
   countrySlug = 'test',
+  tuitionUsdPerYear = 0,
 ): University {
   return new University({
     id: 'u1',
@@ -35,7 +37,7 @@ function makeUniversity(
     name: 'U',
     city: 'C',
     englishPrograms: true,
-    tuitionUsdPerYear: 0,
+    tuitionUsdPerYear,
     minGpa,
     minIelts,
     website: null,
@@ -71,7 +73,7 @@ describe('ratio()', () => {
   });
 });
 
-describe('ChanceService', () => {
+describe('ChanceService (own neural network)', () => {
   function build(
     countries: Country[],
     universitiesByCountry: Record<string, University[]>,
@@ -110,18 +112,22 @@ describe('ChanceService', () => {
     );
   });
 
-  it('gives a medium chance when the profile partially meets requirements', async () => {
-    const country = makeCountry({
-      slug: 'mid',
-      name: 'Mid',
-      avgMonthlyCostUsd: 1000,
+  it('gives a medium chance for a borderline profile (South Korea seed data)', async () => {
+    const korea = makeCountry({
+      slug: 'south-korea',
+      name: 'Южная Корея',
+      avgMonthlyCostUsd: 900,
     });
-    const service = build([country], {
-      mid: [makeUniversity(4.0, 9.0, 'mid')],
+    const service = build([korea], {
+      'south-korea': [
+        makeUniversity(3.3, 6.0, 'south-korea', 8000),
+        makeUniversity(3.4, 6.0, 'south-korea', 9000),
+        makeUniversity(3.6, 6.5, 'south-korea', 7000),
+      ],
     });
 
     const [result] = await service.chancesForStudyCountries(
-      profile(2.5, 5.0, 300),
+      profile(3.5, 6.5, 1300),
     );
 
     expect(result.level).toBe('medium');
@@ -144,13 +150,13 @@ describe('ChanceService', () => {
     );
 
     expect(result.level).toBe('high');
-    expect(result.percent).toBe(100);
+    expect(result.percent).toBeGreaterThanOrEqual(90);
     expect(result.improveTips).toEqual([
       'Профиль сильный, можно подавать документы',
     ]);
   });
 
-  it('falls back to neutral 3.0/6.0 requirements when a country has no universities yet', async () => {
+  it('uses neutral 3.0/6.0 requirements and no tuition when a country has no universities yet', async () => {
     const country = makeCountry({
       slug: 'empty',
       name: 'Empty',
@@ -162,22 +168,30 @@ describe('ChanceService', () => {
       profile(3.0, 6.0, 1000),
     );
 
-    expect(result.percent).toBe(100);
+    const expected = Math.round(
+      predictChance(3.0, 6.0, 1000, {
+        reqGpa: 3.0,
+        reqIelts: 6.0,
+        costUsd: 1000,
+        tuitionMonthUsd: 0,
+      }) * 100,
+    );
+    expect(result.percent).toBe(expected);
   });
 
-  it('matches the real USA seed data: GPA 3.6 / IELTS 6.5 / budget 2000 -> 100% high', async () => {
+  it('rates the USA lower than the old formula did because tuition is high (seed data)', async () => {
     const usa = makeCountry({
       slug: 'usa',
       name: 'США',
       avgMonthlyCostUsd: 2000,
     });
     const universities = [
-      makeUniversity(3.9, 7.0, 'usa'),
-      makeUniversity(3.8, 7.0, 'usa'),
-      makeUniversity(3.6, 6.5, 'usa'),
-      makeUniversity(3.5, 6.5, 'usa'),
-      makeUniversity(3.0, 6.0, 'usa'),
-      makeUniversity(3.0, 6.0, 'usa'),
+      makeUniversity(3.9, 7.0, 'usa', 57000),
+      makeUniversity(3.8, 7.0, 'usa', 59000),
+      makeUniversity(3.6, 6.5, 'usa', 33000),
+      makeUniversity(3.5, 6.5, 'usa', 34000),
+      makeUniversity(3.0, 6.0, 'usa', 29000),
+      makeUniversity(3.0, 6.0, 'usa', 28000),
     ];
     const service = build([usa], { usa: universities });
 
@@ -186,8 +200,7 @@ describe('ChanceService', () => {
     );
 
     expect(result.countrySlug).toBe('usa');
-    expect(result.percent).toBe(100);
-    expect(result.level).toBe('high');
+    expect(result.level).toBe('low');
   });
 
   it('sorts results by percent descending', async () => {

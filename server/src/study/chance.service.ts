@@ -4,16 +4,16 @@ import { UniversitiesService } from '../universities/universities.service';
 import { StudentProfile } from '../domain/student-profile';
 import { ChanceResult, chanceLevelFromPercent } from '../domain/recommendation';
 import { ratio } from '../common/ratio';
-
-const WEIGHT_GPA = 0.4;
-const WEIGHT_IELTS = 0.35;
-const WEIGHT_BUDGET = 0.25;
+import { CountryStats, predictChance } from './chance-model';
 
 /**
- * Повторяет server-rust-legacy/src/services/chance_service.rs один в один:
- * требования по GPA/IELTS - это среднее по университетам страны (не
- * захардкоженные пороги), бюджет сравнивается со средней стоимостью жизни
- * в стране. Детерминированно, без обращения к ИИ.
+ * Шанс поступления считает собственная обученная нейросеть AI Sana
+ * (study/chance-model.ts, веса в study/model/chance-model.weights.ts,
+ * обучение в ml/train_chance_model.py). Внешний API и ключ не нужны.
+ *
+ * Требования страны по GPA/IELTS - среднее по её университетам из БД
+ * (не захардкоженные пороги), как и раньше. Подсказки "что подтянуть"
+ * остаются правилами: они сравнивают профиль с теми же требованиями.
  */
 @Injectable()
 export class ChanceService {
@@ -35,6 +35,27 @@ export class ChanceService {
           unis.length > 0 ? average(unis.map((u) => u.minGpa)) : 3.0;
         const requiredIelts =
           unis.length > 0 ? average(unis.map((u) => u.minIelts)) : 6.0;
+        const tuitionMonth =
+          unis.length > 0
+            ? average(unis.map((u) => u.tuitionUsdPerYear)) / 12
+            : 0;
+
+        const stats: CountryStats = {
+          reqGpa: requiredGpa,
+          reqIelts: requiredIelts,
+          costUsd: country.avgMonthlyCostUsd,
+          tuitionMonthUsd: tuitionMonth,
+        };
+        const probability = predictChance(
+          profile.gpa,
+          profile.ielts,
+          profile.budgetUsd,
+          stats,
+        );
+        const percent = Math.min(
+          Math.max(Math.round(probability * 100), 0),
+          100,
+        );
 
         const gpaFactor = ratio(profile.gpa, requiredGpa);
         const ieltsFactor = ratio(profile.ielts, requiredIelts);
@@ -42,12 +63,6 @@ export class ChanceService {
           profile.budgetUsd,
           country.avgMonthlyCostUsd,
         );
-
-        const score =
-          WEIGHT_GPA * gpaFactor +
-          WEIGHT_IELTS * ieltsFactor +
-          WEIGHT_BUDGET * budgetFactor;
-        const percent = Math.min(Math.max(Math.round(score * 100), 0), 100);
 
         const improveTips: string[] = [];
         if (gpaFactor < 0.8) improveTips.push('Подтянуть GPA');

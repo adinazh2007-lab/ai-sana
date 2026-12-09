@@ -65,6 +65,9 @@ export default function SkyBackground({ mode = "study", className = "" }: Props)
         height={274}
         className="absolute right-3 top-20 w-[170px] rotate-6 opacity-60 sm:right-10 sm:top-24 sm:w-[230px]"
       />
+
+      {/* В тёмной теме притемняем дневную иллюстрацию, не перерисовывая её заново. */}
+      <div className="absolute inset-0 hidden bg-[#050b14]/80 dark:block" />
     </div>
   );
 }

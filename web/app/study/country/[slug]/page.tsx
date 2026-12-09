@@ -68,9 +68,9 @@ export default function StudyCountryPage() {
             <p className="mt-4 max-w-2xl text-navy/80">{country.summary}</p>
 
             <div className="mt-4 flex flex-wrap gap-2">
-              <span className="chip border-navy/10 bg-white">Языки: {country.languages.join(", ")}</span>
-              <span className="chip border-navy/10 bg-white">Валюта: {country.currency}</span>
-              <span className="chip border-navy/10 bg-white">~{country.avgMonthlyCostUsd} USD/мес</span>
+              <span className="chip border-navy/10 bg-(--color-surface)">Языки: {country.languages.join(", ")}</span>
+              <span className="chip border-navy/10 bg-(--color-surface)">Валюта: {country.currency}</span>
+              <span className="chip border-navy/10 bg-(--color-surface)">~{country.avgMonthlyCostUsd} USD/мес</span>
             </div>
             {country.isDemoData && <div className="mt-3"><DemoBadge /></div>}
 
@@ -141,7 +141,7 @@ function BudgetField({
         max={max}
         value={value}
         onChange={(e) => onChange(Number(e.target.value) || 0)}
-        className="mt-1 h-11 w-full rounded-[14px] border border-navy/15 bg-white px-3 text-navy outline-none focus:border-blue"
+        className="mt-1 h-11 w-full rounded-[14px] border border-navy/15 bg-(--color-surface) px-3 text-navy outline-none focus:border-blue"
       />
     </label>
   );

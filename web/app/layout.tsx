@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Outfit, Manrope } from "next/font/google";
+import { AuthProvider } from "@/lib/auth-context";
 import "./globals.css";
 
 // У Outfit и Manrope нет кириллического подмножества в Google Fonts,
@@ -29,7 +30,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="ru"
       className={`${outfit.variable} ${manrope.variable} h-full antialiased`}
     >
-      <body className="relative isolate min-h-full flex flex-col bg-bg text-ink">{children}</body>
+      <head>
+        {/* Применяем сохранённую/системную тему до первой отрисовки, чтобы избежать
+            мигания светлой темой перед гидратацией ThemeToggle. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem("theme");var d=t?t==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;if(d)document.documentElement.classList.add("dark");}catch(e){}})();`,
+          }}
+        />
+      </head>
+      <body className="relative isolate min-h-full flex flex-col bg-bg text-ink">
+        <AuthProvider>{children}</AuthProvider>
+      </body>
     </html>
   );
 }

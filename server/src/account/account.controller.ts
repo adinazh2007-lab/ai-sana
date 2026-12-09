@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Query,
   UseGuards,
@@ -15,6 +16,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthenticatedUser } from '../auth/jwt.strategy';
 import {
   AccountService,
+  ProfileDto,
   SavedItemDto,
   SearchHistoryEntryDto,
 } from './account.service';
@@ -22,11 +24,7 @@ import { SaveRequestDto } from './dto/save-request.dto';
 import { RecordHistoryDto } from './dto/record-history.dto';
 import { PlanProgressRequestDto } from './dto/plan-progress-request.dto';
 import { RemoveSavedQueryDto } from './dto/remove-saved-query.dto';
-
-class MeResponse {
-  userId!: string;
-  email!: string;
-}
+import { UpdateMeDto } from './dto/update-me.dto';
 
 @ApiTags('account')
 @ApiBearerAuth()
@@ -36,8 +34,16 @@ export class AccountController {
   constructor(private readonly account: AccountService) {}
 
   @Get('me')
-  me(@CurrentUser() user: AuthenticatedUser): MeResponse {
-    return { userId: user.userId, email: user.email };
+  me(@CurrentUser() user: AuthenticatedUser): Promise<ProfileDto> {
+    return this.account.getProfile(user.userId);
+  }
+
+  @Patch('me')
+  updateMe(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateMeDto,
+  ): Promise<ProfileDto> {
+    return this.account.updateProfile(user.userId, dto);
   }
 
   @Get('saved')

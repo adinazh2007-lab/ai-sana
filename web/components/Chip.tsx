@@ -7,14 +7,14 @@ type Props = {
 };
 
 const TONES: Record<string, { on: string; off: string }> = {
-  blue: { on: "bg-blue text-white border-blue", off: "bg-white text-navy border-navy/15" },
+  blue: { on: "bg-blue text-white border-blue", off: "bg-(--color-surface) text-navy border-navy/15" },
   teal: {
     on: "bg-teal-dark text-white border-teal-dark",
-    off: "bg-white text-navy border-navy/15",
+    off: "bg-(--color-surface) text-navy border-navy/15",
   },
   orange: {
     on: "bg-orange text-navy border-orange",
-    off: "bg-white text-navy border-navy/15",
+    off: "bg-(--color-surface) text-navy border-navy/15",
   },
 };
 

@@ -6,12 +6,16 @@ import type {
   ChancesResponse,
   CompareResponse,
   Country,
+  LoginInput,
   PlanResponse,
   RecommendResponse,
+  RegisterInput,
   Scholarship,
   TravelRecommendInput,
   TravelRecommendResponse,
   University,
+  UpdateProfileInput,
+  UserProfile,
 } from "./types";
 
 // Базовый URL API. В браузере запросы идут на относительный путь /api/*,
@@ -116,5 +120,49 @@ export const api = {
     request<TravelRecommendResponse>(`/travel/recommend`, {
       method: "POST",
       body: JSON.stringify(input),
+    }),
+
+  register: (input: RegisterInput) =>
+    request<{ email: string }>(`/auth/register`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
+  login: (input: LoginInput) =>
+    request<{ email: string }>(`/auth/login`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
+  logout: () => request<{ ok: true }>(`/auth/logout`, { method: "POST" }),
+
+  me: () => request<UserProfile>(`/me`),
+
+  updateMe: (input: UpdateProfileInput) =>
+    request<UserProfile>(`/me`, {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    }),
+
+  saved: () => request<{ id: string; itemType: string; itemRef: string; createdAt: string }[]>(`/saved`),
+
+  addSaved: (itemType: string, itemRef: string) =>
+    request<{ id: string; itemType: string; itemRef: string; createdAt: string }>(`/saved`, {
+      method: "POST",
+      body: JSON.stringify({ itemType, itemRef }),
+    }),
+
+  removeSaved: (itemType: string, itemRef: string) =>
+    request<void>(`/saved?itemType=${encodeURIComponent(itemType)}&itemRef=${encodeURIComponent(itemRef)}`, {
+      method: "DELETE",
+    }),
+
+  history: () =>
+    request<{ id: string; queryType: string; queryPayload: unknown; createdAt: string }[]>(`/history`),
+
+  recordHistory: (queryType: string, queryPayload: unknown) =>
+    request<void>(`/history`, {
+      method: "POST",
+      body: JSON.stringify({ queryType, queryPayload }),
     }),
 };

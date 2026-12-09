@@ -1,21 +1,19 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiExcludeEndpoint } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
-import { AppConfigService } from '../config/app-config.service';
 
 export class HealthResponseDto {
   status!: 'ok';
-  llmProvider!: string;
+  /** Собственный ИИ сервиса ("AI Sana"): нейросеть + правила, без внешнего API-ключа. */
+  aiEngine!: 'own';
 }
 
 @Controller('health')
 @SkipThrottle()
 export class HealthController {
-  constructor(private readonly config: AppConfigService) {}
-
   @Get()
   @ApiExcludeEndpoint()
   check(): HealthResponseDto {
-    return { status: 'ok', llmProvider: this.config.llmProvider };
+    return { status: 'ok', aiEngine: 'own' };
   }
 }

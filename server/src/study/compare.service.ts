@@ -1,11 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { CountriesService } from '../countries/countries.service';
 import { UniversitiesService } from '../universities/universities.service';
 import { ScholarshipsService } from '../scholarships/scholarships.service';
-import { RagService } from '../ai/rag.service';
-import { LLM_PROVIDER, LlmProvider } from '../ai/llm-provider';
-import { completeJson } from '../ai/complete-json';
-import { comparePrompt } from '../ai/prompts';
+import { buildCompareSummary } from './compare-generator';
 import { Country } from '../domain/country';
 import { AiSource } from '../domain/recommendation';
 import { anyDemo } from '../domain/demo-flagged';
@@ -27,15 +24,13 @@ export interface CompareResult {
   isDemoData: boolean;
 }
 
-/** Повторяет server-rust-legacy/src/services/compare_service.rs. */
+/** Повторяет server-rust-legacy/src/services/compare_service.rs, но резюме строит свой генератор (compare-generator.ts), без внешнего ИИ. */
 @Injectable()
 export class CompareService {
   constructor(
     private readonly countries: CountriesService,
     private readonly universities: UniversitiesService,
     private readonly scholarships: ScholarshipsService,
-    private readonly rag: RagService,
-    @Inject(LLM_PROVIDER) private readonly provider: LlmProvider,
   ) {}
 
   async compare(slugs: string[]): Promise<CompareResult> {
@@ -104,25 +99,19 @@ export class CompareService {
       },
     ];
 
-    const fallbackSummary = `Сравнение ${ordered.length} стран: ${ordered
-      .map((c) => c.name)
-      .join(
-        ', ',
-      )}. Подробности - в таблице выше, точные условия уточняйте на сайтах университетов.`;
-
-    const rag = await this.rag.factsForStudyCountries(slugs);
-    const prompt = comparePrompt(ordered, rag.text);
-    const [parsed, source] = await completeJson<{ summary: string }>(
-      this.provider,
-      prompt.system,
-      prompt.user,
-      { summary: fallbackSummary },
+    const aiSummary = buildCompareSummary(
+      perCountry.map(({ country, unis, scholars }) => ({
+        country,
+        universities: unis,
+        scholarships: scholars,
+      })),
     );
+    const source: AiSource = 'ai';
 
     return {
       countries: ordered,
       rows,
-      aiSummary: parsed.summary,
+      aiSummary,
       source,
       isDemoData: anyDemo(ordered),
     };

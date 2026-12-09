@@ -1,9 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { CountriesService } from '../countries/countries.service';
 import { AttractionsService } from '../attractions/attractions.service';
-import { LLM_PROVIDER, LlmProvider } from '../ai/llm-provider';
-import { completeJson } from '../ai/complete-json';
-import { travelRecommendPrompt, travelRoutePrompt } from '../ai/prompts';
+import {
+  buildDestinationDescription,
+  buildRouteIdea,
+} from './travel-generator';
 import { ratio } from '../common/ratio';
 import { AiSource } from '../domain/recommendation';
 import { TravelRecommendInputDto } from './dto/travel-recommend-input.dto';
@@ -23,13 +24,12 @@ export interface TravelRecommendation {
   source: AiSource;
 }
 
-/** Повторяет server-rust-legacy/src/services/travel_service.rs. */
+/** Повторяет server-rust-legacy/src/services/travel_service.rs, но описания строит свой генератор (travel-generator.ts), без внешнего ИИ. */
 @Injectable()
 export class TravelService {
   constructor(
     private readonly countries: CountriesService,
     private readonly attractions: AttractionsService,
-    @Inject(LLM_PROVIDER) private readonly provider: LlmProvider,
   ) {}
 
   async recommend(
@@ -82,35 +82,7 @@ export class TravelService {
       .sort((a, b) => b.matchPercent - a.matchPercent)
       .slice(0, 3);
 
-    const fallback = {
-      items: top3.map((d) => ({
-        countrySlug: d.country.slug,
-        description: `${d.country.name} - популярное направление, подходит под указанный бюджет и сезон.`,
-      })),
-    };
-
-    let source: AiSource = 'fallback';
-    let descriptions = new Map(
-      fallback.items.map((i) => [i.countrySlug, i.description]),
-    );
-
-    if (top3.length > 0) {
-      const prompt = travelRecommendPrompt(
-        top3.map((d) => ({
-          countrySlug: d.country.slug,
-          countryName: d.country.name,
-          matchPercent: d.matchPercent,
-        })),
-      );
-      const [parsed, parsedSource] = await completeJson<{
-        items: { countrySlug: string; description: string }[];
-      }>(this.provider, prompt.system, prompt.user, fallback);
-      source = parsedSource;
-      descriptions = new Map(
-        parsed.items.map((i) => [i.countrySlug, i.description]),
-      );
-    }
-
+    const source: AiSource = 'ai';
     return top3.map((d) => ({
       countrySlug: d.country.slug,
       countryName: d.country.name,
@@ -118,11 +90,12 @@ export class TravelService {
       bestSeason: d.country.bestSeason ?? '',
       weeklyBudgetUsd: d.weeklyBudgetUsd,
       topAttractions: d.topAttractions,
-      description:
-        descriptions.get(d.country.slug) ??
-        fallback.items.find((i) => i.countrySlug === d.country.slug)
-          ?.description ??
-        '',
+      description: buildDestinationDescription({
+        countryName: d.country.name,
+        matchPercent: d.matchPercent,
+        weeklyBudgetUsd: d.weeklyBudgetUsd,
+        topAttractions: d.topAttractions,
+      }),
       source,
     }));
   }
@@ -133,22 +106,9 @@ export class TravelService {
     const country = await this.countries.getBySlug(countrySlug);
     const attractions = await this.attractions.listByCountrySlug(countrySlug);
 
-    const fallbackIdea =
-      attractions.length > 0
-        ? `Начните с ${attractions
-            .slice(0, 4)
-            .map((a) => a.name)
-            .join(', ')} - это самые заметные места в ${country.name}.`
-        : `Пока нет данных о достопримечательностях для ${country.name}.`;
+    const routeIdea = buildRouteIdea(country, attractions);
+    const source: AiSource = attractions.length > 0 ? 'ai' : 'fallback';
 
-    const prompt = travelRoutePrompt(country, attractions);
-    const [parsed, source] = await completeJson<{ routeIdea: string }>(
-      this.provider,
-      prompt.system,
-      prompt.user,
-      { routeIdea: fallbackIdea },
-    );
-
-    return { routeIdea: parsed.routeIdea, source };
+    return { routeIdea, source };
   }
 }

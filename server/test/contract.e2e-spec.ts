@@ -118,8 +118,11 @@ describe('API contract compatibility', () => {
           results[i].percent,
         );
       }
+      // Собственная нейросеть учитывает высокую стоимость обучения в США
+      // (см. chance-model.spec.ts/docs/ML_MODEL.md), поэтому для этого
+      // профиля шанс низкий, а не 100% как у старой формулы весов.
       const usa = results.find((r) => r.countrySlug === 'usa');
-      expect(usa).toMatchObject({ percent: 100, level: 'high' });
+      expect(usa).toMatchObject({ level: 'low' });
     });
 
     it('POST /api/study/chances with gpa=10 -> 400 validation_error', async () => {

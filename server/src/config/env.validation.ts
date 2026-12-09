@@ -1,5 +1,5 @@
 import { plainToInstance } from 'class-transformer';
-import { IsIn, IsOptional, IsString, validateSync } from 'class-validator';
+import { IsOptional, IsString, validateSync } from 'class-validator';
 
 class EnvironmentVariables {
   @IsString()
@@ -20,30 +20,6 @@ class EnvironmentVariables {
   @IsOptional()
   @IsString()
   JWT_EXPIRES_HOURS?: string;
-
-  @IsOptional()
-  @IsIn(['mock', 'claude', 'openai'])
-  LLM_PROVIDER?: string;
-
-  @IsOptional()
-  @IsString()
-  ANTHROPIC_API_KEY?: string;
-
-  @IsOptional()
-  @IsString()
-  ANTHROPIC_MODEL?: string;
-
-  @IsOptional()
-  @IsString()
-  OPENAI_API_KEY?: string;
-
-  @IsOptional()
-  @IsString()
-  OPENAI_MODEL?: string;
-
-  @IsOptional()
-  @IsString()
-  OPENAI_BASE_URL?: string;
 
   @IsOptional()
   @IsString()

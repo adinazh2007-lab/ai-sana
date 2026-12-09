@@ -28,20 +28,19 @@ docker compose up --build
 
 Миграции и демо-данные (seed) применяются автоматически при старте сервера.
 
-## ИИ без API-ключа
+## Свой ИИ, без внешнего API и ключа
 
-По умолчанию `LLM_PROVIDER=mock` - используется `MockProvider`, который
-возвращает заранее собранные, но реалистичные ответы без реального вызова
-Claude/OpenAI. Весь поток (RAG -> "LLM" -> JSON -> UI) работает полностью
-локально. Чтобы включить настоящую модель, в `.env` укажите:
+Весь ИИ в проекте - собственный, никаких вызовов Claude/OpenAI и никаких
+ключей:
 
-```env
-LLM_PROVIDER=claude
-ANTHROPIC_API_KEY=sk-...
-```
-
-(или `LLM_PROVIDER=openai` + `OPENAI_API_KEY`). Если ключ не задан или
-провайдер недоступен, сервер автоматически откатывается на `MockProvider`.
+- **Шанс поступления** считает собственная обученная нейросеть (numpy,
+  архитектура 10 -> 16 -> 8 -> 1, обучена на синтетическом датасете из
+  demo-данных и дополнительно провалидирована на реальном открытом датасете
+  Kaggle "Graduate Admissions") - подробности в [docs/ML_MODEL.md](docs/ML_MODEL.md).
+- **План подготовки, сравнение стран, рекомендации по путешествиям, идея
+  маршрута и чат** строят собственные генераторы на правилах: они берут факты
+  прямо из БД (университеты, стипендии, достопримечательности, бюджет) и
+  собирают текст шаблонами, без обращения к внешнему сервису.
 
 ## Локальная разработка без Docker
 
@@ -58,8 +57,8 @@ npx prisma db seed          # демо-данные (безопасно повт
 npm run start:dev
 ```
 
-Юнит-тесты сервисов и AI-слоя (ChanceService, BudgetService, парсинг JSON от
-LLM, MockProvider) не требуют базы данных:
+Юнит-тесты сервисов и своего ИИ (ChanceService/нейросеть, BudgetService,
+генераторы плана/сравнения/путешествий, чат-ответчик) не требуют базы данных:
 
 ```bash
 cd server
@@ -100,30 +99,67 @@ Next.js проксирует `/api/*` на бэкенд через route handler
   app/study/compare/page.tsx           Сравнение стран
   app/travel/page.tsx                  Подбор поездки
   app/travel/country/[slug]/page.tsx   Страна + достопримечательности
-  components/  lib/api.ts  lib/types.ts
+  app/register/page.tsx                Регистрация
+  app/login/page.tsx                   Вход
+  app/profile/page.tsx                 Личный кабинет (данные, избранное, история)
+  components/  lib/api.ts  lib/types.ts  lib/auth-context.tsx (хук useAuth)
 /server             NestJS
   src/domain/        Country, University, Scholarship, Attraction, User,
                      StudentProfile, Recommendation-типы, PlanItem
   src/{countries,universities,scholarships,attractions}/  модули-справочники
-  src/study/         ChanceService, AdvisorService, PlanService, CompareService
-  src/travel/, src/budget/, src/chat/, src/auth/, src/account/
-  src/ai/            LlmProvider (абстрактный класс), Mock/Claude/OpenAi,
-                     prompts.ts, rag.service.ts, complete-json.ts
+  src/study/         ChanceService (своя нейросеть, chance-model.ts),
+                     AdvisorService, PlanService, CompareService (свои
+                     генераторы: plan-generator.ts, compare-generator.ts)
+  src/travel/        TravelService + travel-generator.ts (свой генератор)
+  src/chat/          ChatService + chat-responder.service.ts (свой чат-бот
+                     на правилах и фактах из БД)
+  src/budget/, src/auth/, src/account/
   prisma/schema.prisma, prisma/migrations/, prisma/seed.ts - схема и демо-seed:
                      8 стран для учёбы (Германия, Чехия, Южная Корея, Польша,
                      Малайзия, Китай, ОАЭ, США) и 7 для путешествий (Грузия,
                      Турция, Кыргызстан, Узбекистан, Азербайджан, Таиланд,
                      Египет)
 /server-rust-legacy Старая Rust-версия (до подтверждения - не удалять)
+/ml                 Обучение собственной нейросети шанса поступления
+                     (train_chance_model.py, chance_model.json) и её
+                     валидация на реальном датасете (data/, validate_against_real_data.py)
 docs/
   ARCHITECTURE.md    слои, поток запроса, принятые решения
+  ML_MODEL.md        собственная нейросеть: архитектура, датасет, метрики
   PASSPORT.md         заготовка паспорта проекта для защиты
 ```
+
+## Регистрация, вход и личный кабинет
+
+- `POST /api/auth/register` (email, пароль от 8 символов, необязательное имя) и
+  `POST /api/auth/login` - бэкенд отдаёт JWT. Фронтенд сам к этим путям
+  напрямую не обращается: формы `/register` и `/login` шлют запрос на
+  `web/app/api/auth/{register,login}/route.ts`, который получает JWT от
+  сервера и кладёт его в httpOnly-куку (скрипту страницы токен недоступен).
+  `web/app/api/auth/logout/route.ts` куку чистит. Прокси `app/api/[...path]`
+  сам подставляет `Authorization: Bearer <токен>` из этой куки во все
+  остальные запросы к API (`/me`, `/saved`, `/history`, `/plan/progress`), так
+  что токен нигде на клиенте вручную не хранится и не логируется.
+- `GET /api/me` отдаёт профиль (имя, email, GPA, IELTS, бюджет в месяц,
+  желаемое направление, без хэша пароля), `PATCH /api/me` обновляет имя и
+  учебные данные (DTO + class-validator: GPA 0-4, IELTS 0-9, бюджет ≥ 0).
+- `/profile` - личный кабинет: имя и учебные данные (с сохранением через
+  `PATCH /me`), сохранённые страны (`GET /saved`), история поисков
+  (`GET /history`), кнопка «Выйти». Доступен только вошедшим - иначе редирект
+  на `/login`.
+- На странице подбора `/study` для вошедшего пользователя форма один раз
+  подставляется из профиля, есть кнопка «Сохранить мои данные в профиль», а
+  поиск («Топ-3 с объяснением от ИИ») пишется в историю через `POST /history`.
+- Клиентский слой - хук `useAuth()` (`web/lib/auth-context.tsx`): текущий
+  пользователь, `login`/`register`/`logout`/`updateProfile`, состояние
+  загрузки (страницы не мигают неверным состоянием, пока профиль не
+  подгрузился).
 
 ## Переменные окружения
 
 См. [.env.example](.env.example) - там же комментарии по каждой переменной
-(БД, порт сервера, CORS, JWT, провайдер ИИ, лимит запросов).
+(БД, порт сервера, CORS, JWT, лимит запросов). Переменных для ИИ нет - он
+собственный и не обращается к внешним сервисам.
 
 ## Демо-данные
 

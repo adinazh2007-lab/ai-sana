@@ -10,7 +10,7 @@ export default function HomePage() {
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-10 sm:px-6 sm:py-16">
         <div className="mx-auto max-w-2xl text-center">
-          <span className="chip border-navy/10 bg-white text-navy/70">
+          <span className="chip border-navy/10 bg-(--color-surface) text-navy/70">
             Университетский проект AI Sana
           </span>
           <h1 className="mt-5 font-heading text-4xl font-extrabold leading-tight text-navy sm:text-5xl">
@@ -68,16 +68,16 @@ function ModeCard({
       className="card-soft group relative flex flex-col overflow-hidden p-7 transition-transform hover:-translate-y-1"
       style={{
         background: isStudy
-          ? "linear-gradient(160deg,#FFFFFF 55%,#E8F1FD 100%)"
-          : "linear-gradient(160deg,#FFFFFF 55%,#E3FBF4 100%)",
+          ? "linear-gradient(160deg,var(--color-surface) 55%,var(--color-tint-study) 100%)"
+          : "linear-gradient(160deg,var(--color-surface) 55%,var(--color-tint-travel) 100%)",
       }}
     >
       <div
         className="flex h-14 w-14 items-center justify-center rounded-[18px] text-2xl text-white"
         style={{
           background: isStudy
-            ? "linear-gradient(135deg,#1565D8,#0B2A4A)"
-            : "linear-gradient(135deg,#12A89A,#FF8A3D)",
+            ? "linear-gradient(135deg,var(--color-blue),var(--color-navy))"
+            : "linear-gradient(135deg,var(--color-teal),var(--color-orange))",
         }}
       >
         {isStudy ? "🎓" : "✈️"}
@@ -89,7 +89,7 @@ function ModeCard({
           <li key={b} className="flex items-center gap-2">
             <span
               className="inline-block h-1.5 w-1.5 rounded-full"
-              style={{ background: isStudy ? "#1565D8" : "#0B7A70" }}
+              style={{ background: isStudy ? "var(--color-blue)" : "var(--color-teal-dark)" }}
             />
             {b}
           </li>

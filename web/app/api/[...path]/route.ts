@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { AUTH_COOKIE } from "@/lib/auth-cookie";
 
 // Next.js запекает значение async rewrites() в next.config.ts на этапе сборки,
 // поэтому в Docker-образе (где API_INTERNAL_URL известен только во время запуска
@@ -18,7 +19,14 @@ async function proxy(req: NextRequest, path: string[]): Promise<Response> {
   const contentType = req.headers.get("content-type");
   const authorization = req.headers.get("authorization");
   if (contentType) headers.set("content-type", contentType);
-  if (authorization) headers.set("authorization", authorization);
+  if (authorization) {
+    headers.set("authorization", authorization);
+  } else {
+    // Токен лежит в httpOnly-куке (недоступна скрипту страницы) - сюда он
+    // попадает только на сервере Next.js, который и проксирует запрос дальше.
+    const token = req.cookies.get(AUTH_COOKIE)?.value;
+    if (token) headers.set("authorization", `Bearer ${token}`);
+  }
 
   const hasBody = req.method !== "GET" && req.method !== "HEAD";
 

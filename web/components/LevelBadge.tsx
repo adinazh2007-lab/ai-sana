@@ -3,7 +3,7 @@ import type { ChanceLevel } from "@/lib/types";
 const STYLES: Record<ChanceLevel, { label: string; bg: string; text: string }> = {
   high: { label: "Высокие шансы", bg: "bg-teal-dark/10", text: "text-teal-dark" },
   medium: { label: "Средние шансы", bg: "bg-orange/15", text: "text-orange" },
-  low: { label: "Низкие шансы", bg: "bg-red-100", text: "text-red-600" },
+  low: { label: "Низкие шансы", bg: "bg-red-100 dark:bg-red-500/20", text: "text-red-600 dark:text-red-400" },
 };
 
 export default function LevelBadge({ level }: { level: ChanceLevel }) {

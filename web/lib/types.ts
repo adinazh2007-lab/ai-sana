@@ -29,6 +29,7 @@ export interface University {
   minGpa: number;
   minIelts: number;
   website?: string | null;
+  imageUrl?: string | null;
   isDemoData: boolean;
 }
 
@@ -163,6 +164,36 @@ export interface TravelRecommendResponse {
 export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
+}
+
+export interface UserProfile {
+  userId: string;
+  email: string;
+  name?: string | null;
+  gpa?: number | null;
+  ielts?: number | null;
+  monthlyBudget?: number | null;
+  targetField?: string | null;
+  createdAt: string;
+}
+
+export interface UpdateProfileInput {
+  name?: string;
+  gpa?: number;
+  ielts?: number;
+  monthlyBudget?: number;
+  targetField?: string;
+}
+
+export interface RegisterInput {
+  email: string;
+  password: string;
+  name?: string;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
 }
 
 export interface ApiErrorBody {

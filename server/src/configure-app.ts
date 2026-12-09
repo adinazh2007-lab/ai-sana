@@ -25,7 +25,7 @@ export function configureApp(
 
   app.enableCors({
     origin: config.corsOrigin,
-    methods: ['GET', 'POST', 'DELETE'],
+    methods: ['GET', 'POST', 'PATCH', 'DELETE'],
   });
 
   app.useGlobalPipes(

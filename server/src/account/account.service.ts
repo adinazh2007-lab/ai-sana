@@ -2,6 +2,19 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SaveRequestDto } from './dto/save-request.dto';
 import { RecordHistoryDto } from './dto/record-history.dto';
+import { UpdateMeDto } from './dto/update-me.dto';
+import { NotFoundAppException } from '../common/exceptions/app.exception';
+
+export interface ProfileDto {
+  userId: string;
+  email: string;
+  name: string | null;
+  gpa: number | null;
+  ielts: number | null;
+  monthlyBudget: number | null;
+  targetField: string | null;
+  createdAt: Date;
+}
 
 export interface SavedItemDto {
   id: string;
@@ -23,6 +36,50 @@ export interface SearchHistoryEntryDto {
 @Injectable()
 export class AccountService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async getProfile(userId: string): Promise<ProfileDto> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundAppException('пользователь не найден');
+    }
+    return this.toProfileDto(user);
+  }
+
+  async updateProfile(userId: string, dto: UpdateMeDto): Promise<ProfileDto> {
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        name: dto.name,
+        gpa: dto.gpa,
+        ielts: dto.ielts,
+        monthlyBudget: dto.monthlyBudget,
+        targetField: dto.targetField,
+      },
+    });
+    return this.toProfileDto(user);
+  }
+
+  private toProfileDto(user: {
+    id: string;
+    email: string;
+    name: string | null;
+    gpa: number | null;
+    ielts: number | null;
+    monthlyBudget: number | null;
+    targetField: string | null;
+    createdAt: Date;
+  }): ProfileDto {
+    return {
+      userId: user.id,
+      email: user.email,
+      name: user.name,
+      gpa: user.gpa,
+      ielts: user.ielts,
+      monthlyBudget: user.monthlyBudget,
+      targetField: user.targetField,
+      createdAt: user.createdAt,
+    };
+  }
 
   async listSaved(userId: string): Promise<SavedItemDto[]> {
     return this.prisma.savedItem.findMany({

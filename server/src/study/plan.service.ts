@@ -1,24 +1,11 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { CountriesService } from '../countries/countries.service';
-import { RagService } from '../ai/rag.service';
-import { LLM_PROVIDER, LlmProvider } from '../ai/llm-provider';
-import { completeJson } from '../ai/complete-json';
-import { planPrompt } from '../ai/prompts';
+import { UniversitiesService } from '../universities/universities.service';
+import { ScholarshipsService } from '../scholarships/scholarships.service';
+import { buildPlanSteps } from './plan-generator';
 import { StudentProfile } from '../domain/student-profile';
 import { PlanItem } from '../domain/plan-item';
 import { AiSource } from '../domain/recommendation';
-
-interface PlanLlmItem {
-  stage: string;
-  title: string;
-  description: string;
-  monthFrom: number;
-  monthTo: number;
-}
-
-interface PlanLlmResponse {
-  items: PlanLlmItem[];
-}
 
 export interface PlanResult {
   countrySlug: string;
@@ -28,73 +15,13 @@ export interface PlanResult {
   isDemoData: boolean;
 }
 
-function templatePlan(): PlanLlmItem[] {
-  return [
-    {
-      stage: 'Язык',
-      title: 'Подготовка к языковому экзамену',
-      description:
-        'Регулярные занятия и пробные тесты, чтобы выйти на нужный балл IELTS/TOEFL.',
-      monthFrom: 1,
-      monthTo: 3,
-    },
-    {
-      stage: 'Документы',
-      title: 'Сбор документов',
-      description:
-        'Аттестаты, переводы, мотивационное письмо и рекомендательные письма.',
-      monthFrom: 2,
-      monthTo: 4,
-    },
-    {
-      stage: 'Экзамены',
-      title: 'Сдача языкового экзамена и вступительных тестов',
-      description:
-        'Запланировать и сдать все требуемые университетом экзамены.',
-      monthFrom: 3,
-      monthTo: 5,
-    },
-    {
-      stage: 'Подача',
-      title: 'Подача заявок в университеты',
-      description: 'Подать документы в выбранные университеты до их дедлайнов.',
-      monthFrom: 5,
-      monthTo: 7,
-    },
-    {
-      stage: 'Финансы',
-      title: 'Подтверждение финансирования',
-      description:
-        'Подать заявки на стипендии и подготовить подтверждение платёжеспособности.',
-      monthFrom: 5,
-      monthTo: 8,
-    },
-    {
-      stage: 'Виза',
-      title: 'Оформить студенческую визу',
-      description:
-        'После получения приглашения подать документы на визу в посольство.',
-      monthFrom: 8,
-      monthTo: 10,
-    },
-    {
-      stage: 'Переезд',
-      title: 'Подготовка к переезду',
-      description:
-        'Жильё, билеты, страховка и финальные формальности перед отъездом.',
-      monthFrom: 10,
-      monthTo: 12,
-    },
-  ];
-}
-
-/** Повторяет server-rust-legacy/src/services/plan_service.rs. */
+/** Повторяет server-rust-legacy/src/services/plan_service.rs, но план строит свой генератор (plan-generator.ts), без внешнего ИИ. */
 @Injectable()
 export class PlanService {
   constructor(
     private readonly countries: CountriesService,
-    private readonly rag: RagService,
-    @Inject(LLM_PROVIDER) private readonly provider: LlmProvider,
+    private readonly universities: UniversitiesService,
+    private readonly scholarships: ScholarshipsService,
   ) {}
 
   async buildPlan(
@@ -102,31 +29,26 @@ export class PlanService {
     profile: StudentProfile,
   ): Promise<PlanResult> {
     const country = await this.countries.getBySlug(countrySlug);
+    const [unis, scholars] = await Promise.all([
+      this.universities.listByCountrySlug(countrySlug),
+      this.scholarships.listByCountrySlug(countrySlug),
+    ]);
 
-    const fallback: PlanLlmResponse = { items: templatePlan() };
-    const rag = await this.rag.factsForStudyCountries([countrySlug]);
-    const prompt = planPrompt(profile, country, rag.text);
-    const [parsed, source] = await completeJson<PlanLlmResponse>(
-      this.provider,
-      prompt.system,
-      prompt.user,
-      fallback,
-    );
-
-    const items = parsed.items.map((item) =>
+    const steps = buildPlanSteps(profile, country, unis, scholars);
+    const items = steps.map((step) =>
       PlanItem.create(
-        item.stage,
-        item.title,
-        item.description,
-        item.monthFrom,
-        item.monthTo,
+        step.stage,
+        step.title,
+        step.description,
+        step.monthFrom,
+        step.monthTo,
       ),
     );
 
     return {
       countrySlug,
       items,
-      source,
+      source: 'ai',
       generatedAt: new Date().toISOString(),
       isDemoData: country.isDemoData,
     };

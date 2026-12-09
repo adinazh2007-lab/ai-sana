@@ -23,7 +23,7 @@ export default function Slider({
   tone = "blue",
 }: Props) {
   const percent = ((value - min) / (max - min)) * 100;
-  const accent = tone === "teal" ? "#0B7A70" : "#1565D8";
+  const accent = tone === "teal" ? "var(--color-teal-dark)" : "var(--color-blue)";
 
   return (
     <div>
@@ -45,7 +45,7 @@ export default function Slider({
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
         style={{
-          background: `linear-gradient(to right, ${accent} ${percent}%, #E2EDF5 ${percent}%)`,
+          background: `linear-gradient(to right, ${accent} ${percent}%, var(--color-track-empty) ${percent}%)`,
         }}
         className={`slider-track slider-${tone} h-2 w-full min-h-[44px] cursor-pointer appearance-none rounded-full`}
       />

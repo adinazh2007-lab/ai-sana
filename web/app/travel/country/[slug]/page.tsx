@@ -59,8 +59,8 @@ export default function TravelCountryPage() {
             <p className="mt-1 text-navy/60">{country.region}</p>
             <p className="mt-4 max-w-2xl text-navy/80">{country.summary}</p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <span className="chip border-navy/10 bg-white">Языки: {country.languages.join(", ")}</span>
-              <span className="chip border-navy/10 bg-white">Валюта: {country.currency}</span>
+              <span className="chip border-navy/10 bg-(--color-surface)">Языки: {country.languages.join(", ")}</span>
+              <span className="chip border-navy/10 bg-(--color-surface)">Валюта: {country.currency}</span>
               {country.bestSeason && <span className="chip border-orange/30 bg-orange/10">Лучший сезон: {country.bestSeason}</span>}
             </div>
           </>

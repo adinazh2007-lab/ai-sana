@@ -10,7 +10,7 @@ import { AiError, AiWarning, DemoBadge } from "@/components/AiNotice";
 import { SkeletonCardRow } from "@/components/Skeleton";
 import ChatWidget from "@/components/ChatWidget";
 import { api, ApiError } from "@/lib/api";
-import type { TravelRecommendResponse } from "@/lib/types";
+import type { Country, TravelRecommendResponse } from "@/lib/types";
 
 const SEASONS: { value: "winter" | "spring" | "summer" | "autumn"; label: string }[] = [
   { value: "winter", label: "Зима" },
@@ -37,8 +37,11 @@ export default function TravelPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [allCountries, setAllCountries] = useState<Country[]>([]);
+
   useEffect(() => {
     search();
+    api.countries("travel").then(setAllCountries).catch(() => void 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -143,6 +146,26 @@ export default function TravelPage() {
             </div>
           </div>
         )}
+
+        <section className="mt-10">
+          <h2 className="font-heading text-xl font-bold text-navy">Все направления</h2>
+          <p className="mt-1 text-sm text-navy/70">
+            Подборка выше - это топ-3 под твои фильтры, а здесь - весь список стран в базе.
+          </p>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {allCountries.map((c) => (
+              <Link
+                key={c.slug}
+                href={`/travel/country/${c.slug}`}
+                className="card-soft flex flex-col p-5 transition-transform hover:-translate-y-1"
+              >
+                <h3 className="font-heading font-bold text-navy">{c.name}</h3>
+                <p className="mt-1 text-xs font-semibold text-navy/50">{c.region}</p>
+                <p className="mt-2 text-sm text-navy/70">{c.summary}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
 
         <div className="mt-10">
           <ChatWidget tone="teal" suggestions={["А если бюджет $500?", "Куда поехать зимой?", "Куда с детьми?"]} />
