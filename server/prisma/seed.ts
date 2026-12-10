@@ -356,33 +356,339 @@ const attractions: AttractionSeed[] = [
   { countrySlug: 'egypt', name: 'Александрия', category: 'city', description: 'Средиземноморский город с библиотекой и набережной Корниш.' },
 ];
 
-async function main(): Promise<void> {
-  const existing = await prisma.country.count();
-  if (existing > 0) {
-    console.log(`Сидирование пропущено: в countries уже есть ${existing} строк.`);
-    return;
+interface VisaInfoSeed {
+  countrySlug: string;
+  visaType: string;
+  whereToApply: string;
+  processingTime: string;
+  feeUsd: number | null;
+  applyMonthsBefore: number;
+  financialProofUsd: number | null;
+  officialUrl: string;
+  notes: string;
+}
+
+interface VisaStepSeed {
+  countrySlug: string;
+  order: number;
+  title: string;
+  description: string;
+}
+
+interface DocumentTemplateSeed {
+  key: string;
+  title: string;
+  description: string;
+  category: 'admission' | 'visa' | 'scholarship';
+  howToGet: string;
+  guideSlug?: string;
+}
+
+interface CountryDocumentSeed {
+  countrySlug: string;
+  documentKey: string;
+  required: boolean;
+  note?: string;
+}
+
+// Учебные страны (mode = 'study'), для которых есть виза/документы в этом сидировании.
+const STUDY_COUNTRY_SLUGS = [
+  'south-korea',
+  'germany',
+  'czechia',
+  'poland',
+  'malaysia',
+  'china',
+  'uae',
+  'usa',
+];
+
+/**
+ * Виза и документы - учебные демо-данные (isDemoData = true), точные суммы и сроки
+ * меняются чаще, чем раз в год, поэтому даны ориентировочно с пометкой "уточняйте
+ * на официальном сайте" там, где это особенно важно. officialUrl ведёт на домашнюю
+ * страницу профильного ведомства/сервиса, а не на конкретную подстраницу, которая
+ * может переехать.
+ */
+const visaInfo: VisaInfoSeed[] = [
+  {
+    countrySlug: 'germany',
+    visaType: 'Национальная виза на учёбу (виза категории D)',
+    whereToApply: 'Посольство или консульство Германии в стране проживания',
+    processingTime: '6-12 недель',
+    feeUsd: 75,
+    applyMonthsBefore: 4,
+    financialProofUsd: 12000,
+    officialUrl: 'https://www.auswaertiges-amt.de/en/visa-service',
+    notes:
+      'Нужен блокированный счёт (Sperrkonto) - точная требуемая сумма меняется почти каждый год, проверяйте перед подачей.',
+  },
+  {
+    countrySlug: 'czechia',
+    visaType: 'Долгосрочная виза за учёбой (категория D, свыше 90 дней)',
+    whereToApply: 'Посольство или консульство Чехии в стране проживания',
+    processingTime: '60-90 дней',
+    feeUsd: 100,
+    applyMonthsBefore: 3,
+    financialProofUsd: 6000,
+    officialUrl: 'https://www.mzv.cz',
+    notes: 'Для граждан некоторых стран процедура и список документов отличаются - уточняйте в конкретном консульстве.',
+  },
+  {
+    countrySlug: 'south-korea',
+    visaType: 'Студенческая виза D-2',
+    whereToApply: 'Посольство или консульство Республики Корея',
+    processingTime: '2-4 недели',
+    feeUsd: 50,
+    applyMonthsBefore: 2,
+    financialProofUsd: 10000,
+    officialUrl: 'https://www.hikorea.go.kr',
+    notes: 'После прибытия в течение 90 дней нужно оформить карту резидента (ARC) через HiKorea.',
+  },
+  {
+    countrySlug: 'poland',
+    visaType: 'Национальная виза на учёбу (категория D)',
+    whereToApply: 'Консульство Польши в стране проживания',
+    processingTime: '2-4 недели',
+    feeUsd: 90,
+    applyMonthsBefore: 3,
+    financialProofUsd: 5000,
+    officialUrl: 'https://www.gov.pl/web/diplomacy',
+    notes: 'Гражданам ЕС виза не нужна - достаточно зарегистрировать пребывание после приезда.',
+  },
+  {
+    countrySlug: 'malaysia',
+    visaType: 'Student Pass (студенческое разрешение)',
+    whereToApply: 'Education Malaysia Global Services (EMGS) совместно с университетом',
+    processingTime: '4-8 недель',
+    feeUsd: 180,
+    applyMonthsBefore: 3,
+    financialProofUsd: 4000,
+    officialUrl: 'https://educationmalaysia.gov.my',
+    notes: 'Заявку в EMGS подаёт сам университет после зачисления - действовать самостоятельно почти не нужно.',
+  },
+  {
+    countrySlug: 'china',
+    visaType: 'Студенческая виза X1 (программы дольше 180 дней) или X2 (короче)',
+    whereToApply: 'Посольство или консульство Китая',
+    processingTime: '4-7 рабочих дней после подачи полного комплекта документов',
+    feeUsd: 140,
+    applyMonthsBefore: 2,
+    financialProofUsd: 8000,
+    officialUrl: 'https://www.visaforchina.cn',
+    notes: 'С визой X1 после прибытия в течение 30 дней нужно оформить разрешение на проживание (residence permit).',
+  },
+  {
+    countrySlug: 'uae',
+    visaType: 'Студенческая виза по спонсорству университета',
+    whereToApply: 'Оформляется университетом через Управление по гражданству и идентификации (ICP)',
+    processingTime: '2-4 недели',
+    feeUsd: 350,
+    applyMonthsBefore: 2,
+    financialProofUsd: 7000,
+    officialUrl: 'https://icp.gov.ae',
+    notes: 'Виза привязана к университету-спонсору и обычно продлевается ежегодно вместе с зачислением.',
+  },
+  {
+    countrySlug: 'usa',
+    visaType: 'Студенческая виза F-1',
+    whereToApply: 'Посольство или консульство США - личное собеседование обязательно',
+    processingTime: '3-8 недель, сильно зависит от загрузки конкретного консульства',
+    feeUsd: 185,
+    applyMonthsBefore: 5,
+    financialProofUsd: 25000,
+    officialUrl: 'https://travel.state.gov/content/travel/en/us-visas/study.html',
+    notes: 'До собеседования дополнительно оплачивается сбор SEVIS (около $350) - проверяйте актуальную сумму на сайте.',
+  },
+];
+
+const visaSteps: VisaStepSeed[] = [
+  // Германия
+  { countrySlug: 'germany', order: 1, title: 'Получить приглашение от университета', description: 'Дождаться официального письма о зачислении (Zulassungsbescheid) - без него подать на визу нельзя.' },
+  { countrySlug: 'germany', order: 2, title: 'Открыть блокированный счёт', description: 'Перевести требуемую сумму на Sperrkonto в одном из банков, работающих со студентами.' },
+  { countrySlug: 'germany', order: 3, title: 'Оформить медицинскую страховку', description: 'Купить страховку, принимаемую немецкими вузами (частную или государственную).' },
+  { countrySlug: 'germany', order: 4, title: 'Записаться на подачу в консульство', description: 'Записаться на приём онлайн - очередь часто растягивается на несколько недель.' },
+  { countrySlug: 'germany', order: 5, title: 'Подать документы и пройти собеседование', description: 'Принести оригиналы и копии всех документов, ответить на вопросы о цели поездки.' },
+  { countrySlug: 'germany', order: 6, title: 'Получить визу и оформить вид на жительство', description: 'После приезда зарегистрироваться по месту жительства и подать на разрешение на пребывание (Aufenthaltstitel).' },
+  // Чехия
+  { countrySlug: 'czechia', order: 1, title: 'Получить письмо о зачислении', description: 'Университет присылает подтверждение зачисления - основной документ для визы.' },
+  { countrySlug: 'czechia', order: 2, title: 'Собрать финансовое подтверждение', description: 'Подготовить выписку со счёта или гарантийное письмо спонсора.' },
+  { countrySlug: 'czechia', order: 3, title: 'Подать документы в консульство', description: 'Запись на подачу обычно нужна заранее - свободные даты быстро заканчиваются.' },
+  { countrySlug: 'czechia', order: 4, title: 'Дождаться решения', description: 'Срок рассмотрения длинный - подавать документы нужно с большим запасом по времени.' },
+  { countrySlug: 'czechia', order: 5, title: 'Оформить вид на жительство после приезда', description: 'В течение 3 рабочих дней зарегистрироваться по месту проживания в Чехии.' },
+  // Южная Корея
+  { countrySlug: 'south-korea', order: 1, title: 'Получить Certificate of Admission', description: 'Университет выдаёт справку о зачислении - нужна для подачи на визу D-2.' },
+  { countrySlug: 'south-korea', order: 2, title: 'Собрать финансовое подтверждение', description: 'Подготовить выписку со счёта на требуемую сумму.' },
+  { countrySlug: 'south-korea', order: 3, title: 'Подать документы в консульство', description: 'Заполнить анкету и подать комплект документов лично или через визовый центр.' },
+  { countrySlug: 'south-korea', order: 4, title: 'Получить визу D-2', description: 'Виза обычно готова за 2-4 недели.' },
+  { countrySlug: 'south-korea', order: 5, title: 'Оформить карту резидента (ARC)', description: 'В течение 90 дней после прибытия подать на ARC через иммиграционную службу или HiKorea.' },
+  // Польша
+  { countrySlug: 'poland', order: 1, title: 'Получить подтверждение зачисления', description: 'Университет присылает официальное письмо о приёме на программу.' },
+  { countrySlug: 'poland', order: 2, title: 'Собрать финансовое подтверждение и страховку', description: 'Подготовить выписку со счёта и полис медицинской страховки.' },
+  { countrySlug: 'poland', order: 3, title: 'Подать на национальную визу', description: 'Подать документы в консульство Польши по месту проживания.' },
+  { countrySlug: 'poland', order: 4, title: 'Зарегистрировать пребывание после приезда', description: 'В течение положенного срока оформить карту временного пребывания, если планируется учиться дольше года.' },
+  // Малайзия
+  { countrySlug: 'malaysia', order: 1, title: 'Получить предложение от университета', description: 'Дождаться Letter of Offer - без него EMGS не начнёт обработку.' },
+  { countrySlug: 'malaysia', order: 2, title: 'Университет подаёт заявку в EMGS', description: 'После подтверждения места вуз сам отправляет документы в EMGS для одобрения Student Pass.' },
+  { countrySlug: 'malaysia', order: 3, title: 'Получить Visa Approval Letter (VAL)', description: 'EMGS присылает одобрение - с ним можно въехать в страну по учебной визе.' },
+  { countrySlug: 'malaysia', order: 4, title: 'Пройти медосмотр и оформить Student Pass', description: 'После прибытия пройти медицинский осмотр и получить студенческий пропуск (i-Kad).' },
+  // Китай
+  { countrySlug: 'china', order: 1, title: 'Получить Letter of Admission и JW201/JW202', description: 'Университет присылает приглашение и форму, нужную для визы X1/X2.' },
+  { countrySlug: 'china', order: 2, title: 'Пройти медосмотр при необходимости', description: 'Для долгосрочной учёбы часто требуется медицинское обследование по установленной форме.' },
+  { countrySlug: 'china', order: 3, title: 'Подать документы на визу', description: 'Обратиться в посольство/консульство Китая или визовый центр.' },
+  { countrySlug: 'china', order: 4, title: 'Получить визу X1 или X2', description: 'Виза обычно готова за несколько рабочих дней после подачи полного комплекта.' },
+  { countrySlug: 'china', order: 5, title: 'Оформить разрешение на проживание', description: 'С визой X1 в течение 30 дней после прибытия подать на residence permit в местном бюро общественной безопасности.' },
+  // ОАЭ
+  { countrySlug: 'uae', order: 1, title: 'Получить зачисление и предложение от университета', description: 'Университет подтверждает место и готовится выступить спонсором визы.' },
+  { countrySlug: 'uae', order: 2, title: 'Университет подаёт визовую заявку', description: 'Оформлением въездной визы и разрешения на въезд обычно занимается сам вуз.' },
+  { countrySlug: 'uae', order: 3, title: 'Въехать в страну и пройти медосмотр', description: 'После прилёта пройти обязательный медицинский осмотр для резидентской визы.' },
+  { countrySlug: 'uae', order: 4, title: 'Получить Emirates ID и резидентскую визу', description: 'Финальный этап оформления - виза привязана к университету на срок обучения.' },
+  // США
+  { countrySlug: 'usa', order: 1, title: 'Получить зачисление и форму I-20', description: 'Университет выдаёт форму I-20 после подтверждения места и оплаты депозита.' },
+  { countrySlug: 'usa', order: 2, title: 'Оплатить сбор SEVIS', description: 'Оплатить сбор SEVIS I-901 онлайн - без него нельзя записаться на собеседование.' },
+  { countrySlug: 'usa', order: 3, title: 'Заполнить анкету DS-160', description: 'Заполнить онлайн-анкету и оплатить консульский сбор.' },
+  { countrySlug: 'usa', order: 4, title: 'Записаться на собеседование и пройти его', description: 'Прийти с полным комплектом документов, подтвердить финансовую состоятельность и цель учёбы.' },
+  { countrySlug: 'usa', order: 5, title: 'Получить визу F-1', description: 'После одобрения паспорт с визой возвращают по почте или лично.' },
+];
+
+const documentTemplates: DocumentTemplateSeed[] = [
+  { key: 'passport', title: 'Паспорт', description: 'Действующий загранпаспорт со сроком действия не менее 6 месяцев после окончания планируемой поездки.', category: 'visa', howToGet: 'Оформляется в миграционной службе по месту жительства.' },
+  { key: 'transcript', title: 'Документ об образовании с оценками', description: 'Аттестат/диплом с приложением оценок, с переводом и, если требуется, апостилем или нотариальным заверением.', category: 'admission', howToGet: 'Берётся в учебном заведении, переводится у сертифицированного переводчика.' },
+  { key: 'ielts', title: 'Результат языкового теста (IELTS и т.п.)', description: 'Подтверждение уровня английского - нужно для большинства англоязычных программ.', category: 'admission', howToGet: 'Регистрация и сдача через официальный сайт теста, результат обычно действует 2 года.' },
+  { key: 'cv', title: 'Резюме (CV)', description: 'Краткое структурированное резюме: образование, опыт, достижения.', category: 'admission', howToGet: 'Составляется самостоятельно по шаблону университета или в свободной форме.' },
+  { key: 'motivation_letter', title: 'Мотивационное письмо', description: 'Письмо о том, почему выбрано именно это направление и университет.', category: 'admission', howToGet: 'Пишется самостоятельно - см. гайд и конструктор на странице «Мотивационное письмо».', guideSlug: 'motivation-letter' },
+  { key: 'recommendation', title: 'Рекомендательное письмо', description: 'Письмо от преподавателя или работодателя, подтверждающее качества и достижения.', category: 'admission', howToGet: 'Запрашивается у преподавателя/руководителя заранее - минимум за месяц до дедлайна.' },
+  { key: 'portfolio', title: 'Портфолио работ', description: 'Подборка проектов/работ по направлению - для творческих, IT и дизайн-специальностей.', category: 'admission', howToGet: 'Собирается самостоятельно - см. гайд «Портфолио» с шаблоном описания проекта.', guideSlug: 'portfolio' },
+  { key: 'bank_statement', title: 'Подтверждение финансовой состоятельности', description: 'Выписка со счёта, блокированный счёт или справка о доходах спонсора.', category: 'visa', howToGet: 'Заказывается в банке; для некоторых стран нужен специальный блокированный счёт.' },
+  { key: 'insurance', title: 'Медицинская страховка', description: 'Полис, покрывающий лечение на весь период учёбы.', category: 'visa', howToGet: 'Оформляется в страховой компании, иногда - через университет.' },
+  { key: 'photos', title: 'Фотографии на визу', description: 'Биометрические фото установленного размера по требованиям консульства.', category: 'visa', howToGet: 'Делаются в фотоателье с учётом требований конкретной страны.' },
+  { key: 'medical', title: 'Медицинская справка/осмотр', description: 'Справка об отсутствии противопоказаний, иногда - результат флюорографии или анализов.', category: 'visa', howToGet: 'Проходится в аккредитованном медицинском центре - список обычно есть на сайте посольства.' },
+  { key: 'admission_letter', title: 'Письмо о зачислении (Letter of Admission)', description: 'Официальное приглашение от университета - основание для подачи на визу.', category: 'visa', howToGet: 'Выдаётся университетом после прохождения отбора.' },
+];
+
+const BASE_REQUIRED_DOCS = [
+  'passport',
+  'transcript',
+  'ielts',
+  'motivation_letter',
+  'bank_statement',
+  'insurance',
+  'photos',
+  'admission_letter',
+];
+
+const OPTIONAL_RECOMMENDATION_NOTE = 'Чаще требуется для магистратуры и аспирантуры, для бакалавриата иногда можно без него.';
+
+function buildCountryDocuments(): CountryDocumentSeed[] {
+  const rows: CountryDocumentSeed[] = [];
+  for (const slug of STUDY_COUNTRY_SLUGS) {
+    for (const key of BASE_REQUIRED_DOCS) {
+      rows.push({ countrySlug: slug, documentKey: key, required: true });
+    }
+    rows.push({
+      countrySlug: slug,
+      documentKey: 'recommendation',
+      required: slug !== 'malaysia',
+      note: slug === 'malaysia' ? OPTIONAL_RECOMMENDATION_NOTE : undefined,
+    });
+    rows.push({
+      countrySlug: slug,
+      documentKey: 'cv',
+      required: false,
+      note: 'Не всегда обязательно, но почти всегда усиливает заявку - приложите, если есть.',
+    });
+    rows.push({
+      countrySlug: slug,
+      documentKey: 'medical',
+      required: slug === 'china',
+      note:
+        slug === 'china'
+          ? 'Для долгосрочной учёбы обычно требуется медицинский осмотр по установленной форме.'
+          : 'Обычно не требуется перед визой, но проверьте требования конкретного консульства.',
+    });
+  }
+  return rows;
+}
+
+const countryDocuments: CountryDocumentSeed[] = buildCountryDocuments();
+
+/**
+ * Виза, документы и гайды по письму/портфолио - выполняется всегда (в отличие от
+ * остального сидирования выше, которое пропускает себя на заполненной базе),
+ * через upsert по естественным ключам. Так новые данные попадают и в уже
+ * существующую базу, и в свежую.
+ */
+async function seedVisaAndDocuments(): Promise<void> {
+  for (const v of visaInfo) {
+    await prisma.visaInfo.upsert({
+      where: { countrySlug: v.countrySlug },
+      create: { ...v, isDemoData: true },
+      update: { ...v, isDemoData: true },
+    });
   }
 
-  for (const c of countries) {
-    await prisma.country.create({
-      data: { ...c, languages: c.languages, isDemoData: true },
+  for (const s of visaSteps) {
+    const existingStep = await prisma.visaStep.findFirst({
+      where: { countrySlug: s.countrySlug, order: s.order },
+    });
+    if (existingStep) {
+      await prisma.visaStep.update({ where: { id: existingStep.id }, data: s });
+    } else {
+      await prisma.visaStep.create({ data: s });
+    }
+  }
+
+  for (const d of documentTemplates) {
+    await prisma.documentTemplate.upsert({
+      where: { key: d.key },
+      create: d,
+      update: d,
     });
   }
-  for (const u of universities) {
-    await prisma.university.create({ data: { ...u, isDemoData: true } });
-  }
-  for (const s of scholarships) {
-    await prisma.scholarship.create({
-      data: { ...s, deadline: s.deadline ? new Date(s.deadline) : null, isDemoData: true },
+
+  for (const cd of countryDocuments) {
+    await prisma.countryDocument.upsert({
+      where: {
+        countrySlug_documentKey: { countrySlug: cd.countrySlug, documentKey: cd.documentKey },
+      },
+      create: cd,
+      update: cd,
     });
-  }
-  for (const a of attractions) {
-    await prisma.attraction.create({ data: { ...a, isDemoData: true } });
   }
 
   console.log(
-    `Засеяно: ${countries.length} стран, ${universities.length} вузов, ${scholarships.length} стипендий, ${attractions.length} достопримечательностей.`,
+    `Виза/документы: ${visaInfo.length} стран с визой, ${visaSteps.length} шагов, ${documentTemplates.length} шаблонов документов, ${countryDocuments.length} связей страна-документ.`,
   );
+}
+
+async function main(): Promise<void> {
+  const existing = await prisma.country.count();
+  if (existing === 0) {
+    for (const c of countries) {
+      await prisma.country.create({
+        data: { ...c, languages: c.languages, isDemoData: true },
+      });
+    }
+    for (const u of universities) {
+      await prisma.university.create({ data: { ...u, isDemoData: true } });
+    }
+    for (const s of scholarships) {
+      await prisma.scholarship.create({
+        data: { ...s, deadline: s.deadline ? new Date(s.deadline) : null, isDemoData: true },
+      });
+    }
+    for (const a of attractions) {
+      await prisma.attraction.create({ data: { ...a, isDemoData: true } });
+    }
+    console.log(
+      `Засеяно: ${countries.length} стран, ${universities.length} вузов, ${scholarships.length} стипендий, ${attractions.length} достопримечательностей.`,
+    );
+  } else {
+    console.log(`Сидирование основных таблиц пропущено: в countries уже есть ${existing} строк.`);
+  }
+
+  // Виза/документы заполняются и обновляются всегда, независимо от того, что выше.
+  await seedVisaAndDocuments();
 }
 
 main()
