@@ -63,9 +63,11 @@ describe('AuthService', () => {
 
   it('login rejects a wrong password', async () => {
     const passwordHash = await argon2.hash('correct-password');
-    const findUnique = jest
-      .fn()
-      .mockResolvedValue({ id: 'user-1', email: 'user@test.com', passwordHash });
+    const findUnique = jest.fn().mockResolvedValue({
+      id: 'user-1',
+      email: 'user@test.com',
+      passwordHash,
+    });
     const { service } = build({ findUnique });
 
     await expect(

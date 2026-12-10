@@ -58,23 +58,25 @@ function profile(
   gpa: number,
   ielts: number,
   budgetUsd: number,
+  field = 'CS',
 ): StudentProfile {
   return Object.assign(new StudentProfile(), {
     gpa,
     ielts,
     budgetUsd,
-    field: 'CS',
+    field,
   });
 }
 
 describe('buildPlanSteps (own plan generator)', () => {
-  it('always returns 7 stages covering the full year', () => {
+  it('always returns 8 stages covering the full year (plus a motivation letter step)', () => {
     const country = makeCountry();
     const steps = buildPlanSteps(profile(3.5, 6.5, 1000), country, [], []);
 
-    expect(steps).toHaveLength(7);
+    expect(steps).toHaveLength(8);
     expect(steps.map((s) => s.stage)).toEqual([
       'Язык',
+      'Документы',
       'Документы',
       'Экзамены',
       'Подача',
@@ -82,8 +84,37 @@ describe('buildPlanSteps (own plan generator)', () => {
       'Виза',
       'Переезд',
     ]);
+    expect(
+      steps.find((s) => s.title === 'Написать мотивационное письмо'),
+    ).toBeDefined();
     expect(steps[0].monthFrom).toBe(1);
     expect(steps[steps.length - 1].monthTo).toBe(12);
+  });
+
+  it('adds a portfolio step for a creative/IT target field', () => {
+    const country = makeCountry();
+    const steps = buildPlanSteps(
+      profile(3.5, 6.5, 1000, 'IT и инженерия'),
+      country,
+      [],
+      [],
+    );
+
+    expect(steps).toHaveLength(9);
+    expect(
+      steps.find((s) => s.title === 'Подготовить портфолио'),
+    ).toBeDefined();
+  });
+
+  it('bases the visa step month on applyMonthsBefore when visa info is known', () => {
+    const country = makeCountry();
+    const steps = buildPlanSteps(profile(3.5, 6.5, 1000), country, [], [], {
+      applyMonthsBefore: 4,
+    });
+
+    const visaStep = steps.find((s) => s.stage === 'Виза')!;
+    expect(visaStep.monthFrom).toBe(8);
+    expect(visaStep.description).toContain('4 мес');
   });
 
   it('flags a language gap when IELTS is well below the requirement', () => {

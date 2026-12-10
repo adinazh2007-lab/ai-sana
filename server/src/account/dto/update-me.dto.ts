@@ -1,8 +1,20 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNumber, IsOptional, IsString, Length, Max, Min } from 'class-validator';
+import {
+  IsNumber,
+  IsOptional,
+  IsString,
+  Length,
+  Max,
+  Min,
+} from 'class-validator';
 
 export class UpdateMeDto {
-  @ApiProperty({ required: false, minLength: 1, maxLength: 100, example: 'Алия' })
+  @ApiProperty({
+    required: false,
+    minLength: 1,
+    maxLength: 100,
+    example: 'Алия',
+  })
   @IsOptional()
   @IsString()
   @Length(1, 100, { message: 'имя должно быть от 1 до 100 символов' })
@@ -28,7 +40,12 @@ export class UpdateMeDto {
   @Min(0, { message: 'бюджет не может быть отрицательным' })
   monthlyBudget?: number;
 
-  @ApiProperty({ required: false, minLength: 1, maxLength: 100, example: 'IT и инженерия' })
+  @ApiProperty({
+    required: false,
+    minLength: 1,
+    maxLength: 100,
+    example: 'IT и инженерия',
+  })
   @IsOptional()
   @IsString()
   @Length(1, 100, { message: 'направление должно быть от 1 до 100 символов' })

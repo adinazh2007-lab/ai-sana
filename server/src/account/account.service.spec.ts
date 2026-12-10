@@ -21,9 +21,11 @@ function build(userOverrides: Partial<Record<string, unknown>> = {}) {
   const prisma = {
     user: {
       findUnique: jest.fn().mockResolvedValue(baseUser),
-      update: jest.fn().mockImplementation(({ data }) =>
-        Promise.resolve({ ...baseUser, ...data }),
-      ),
+      update: jest
+        .fn()
+        .mockImplementation(({ data }) =>
+          Promise.resolve({ ...baseUser, ...data }),
+        ),
     },
   } as unknown as PrismaService;
   return { service: new AccountService(prisma), prisma, baseUser };

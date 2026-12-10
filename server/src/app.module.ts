@@ -15,6 +15,10 @@ import { TravelModule } from './travel/travel.module';
 import { ChatModule } from './chat/chat.module';
 import { AuthModule } from './auth/auth.module';
 import { AccountModule } from './account/account.module';
+import { VisaModule } from './visa/visa.module';
+import { DocumentsModule } from './documents/documents.module';
+import { ChecklistsModule } from './checklists/checklists.module';
+import { LettersModule } from './letters/letters.module';
 
 @Module({
   imports: [
@@ -37,6 +41,10 @@ import { AccountModule } from './account/account.module';
     ChatModule,
     AuthModule,
     AccountModule,
+    VisaModule,
+    DocumentsModule,
+    ChecklistsModule,
+    LettersModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

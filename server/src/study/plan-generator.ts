@@ -15,6 +15,13 @@ function average(values: number[]): number {
   return values.reduce((sum, v) => sum + v, 0) / values.length;
 }
 
+const CREATIVE_FIELD_PATTERN =
+  /it|дизайн|архитект|медиа|искусств|design|media/i;
+
+export interface VisaInfoHint {
+  applyMonthsBefore: number;
+}
+
 /**
  * Собственный генератор плана подготовки: правила по профилю студента и
  * фактам из БД (университеты и стипендии страны), без обращения к внешнему
@@ -25,6 +32,7 @@ export function buildPlanSteps(
   country: Country,
   universities: University[],
   scholarships: Scholarship[],
+  visaInfo: VisaInfoHint | null = null,
 ): PlanStep[] {
   const requiredIelts =
     universities.length > 0
@@ -73,6 +81,28 @@ export function buildPlanSteps(
     monthTo: 5,
   };
 
+  const motivationStep: PlanStep = {
+    stage: 'Документы',
+    title: 'Написать мотивационное письмо',
+    description:
+      'Черновик и проверка на клише, объём и конкретику - конструктор на странице «Мотивационное письмо».',
+    monthFrom: 2,
+    monthTo: 4,
+  };
+
+  const portfolioStep: PlanStep | null = CREATIVE_FIELD_PATTERN.test(
+    profile.field,
+  )
+    ? {
+        stage: 'Документы',
+        title: 'Подготовить портфолио',
+        description:
+          'Для направления, которое ты указал, портфолио часто усиливает заявку - шаблон описания проекта на странице «Портфолио».',
+        monthFrom: 2,
+        monthTo: 5,
+      }
+    : null;
+
   const examsStep: PlanStep = {
     stage: 'Экзамены',
     title: 'Сдача языкового экзамена и вступительных тестов',
@@ -118,13 +148,18 @@ export function buildPlanSteps(
         monthTo: 8,
       };
 
+  const visaMonthFrom = visaInfo
+    ? Math.max(1, 12 - visaInfo.applyMonthsBefore)
+    : 8;
+  const visaMonthTo = Math.min(12, visaMonthFrom + 2);
   const visaStep: PlanStep = {
     stage: 'Виза',
-    title: 'Оформить студенческую визу',
-    description:
-      'После получения приглашения подать документы на визу в посольство. Детали процедуры - на странице страны.',
-    monthFrom: 8,
-    monthTo: 10,
+    title: 'Подать на студенческую визу',
+    description: visaInfo
+      ? `Подавать документы на визу лучше за ${visaInfo.applyMonthsBefore} мес. до начала учёбы. Пошаговая инструкция и чек-лист - на странице «Виза и документы».`
+      : 'После получения приглашения подать документы на визу в посольство. Детали процедуры - на странице страны.',
+    monthFrom: visaMonthFrom,
+    monthTo: visaMonthTo,
   };
 
   const moveStep: PlanStep = {
@@ -136,13 +171,16 @@ export function buildPlanSteps(
     monthTo: 12,
   };
 
-  return [
+  const steps = [
     languageStep,
     documentsStep,
+    motivationStep,
+    ...(portfolioStep ? [portfolioStep] : []),
     examsStep,
     applyStep,
     financeStep,
     visaStep,
     moveStep,
   ];
+  return steps;
 }

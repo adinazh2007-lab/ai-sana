@@ -3,6 +3,7 @@ import { CountriesService } from '../countries/countries.service';
 import { UniversitiesService } from '../universities/universities.service';
 import { ScholarshipsService } from '../scholarships/scholarships.service';
 import { AttractionsService } from '../attractions/attractions.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { Country } from '../domain/country';
 import { AiSource } from '../domain/recommendation';
 import { buildRouteIdea } from '../travel/travel-generator';
@@ -68,6 +69,7 @@ export class ChatResponderService {
     private readonly universities: UniversitiesService,
     private readonly scholarships: ScholarshipsService,
     private readonly attractions: AttractionsService,
+    private readonly prisma: PrismaService,
   ) {}
 
   async respond(
@@ -122,9 +124,50 @@ export class ChatResponderService {
     lower: string,
   ): Promise<string> {
     if (containsAny(lower, ['виза', 'visa'])) {
+      const visa = await this.prisma.visaInfo.findUnique({
+        where: { countrySlug: country.slug },
+      });
+      if (!visa) {
+        return (
+          `${country.summary} ` +
+          `Если нужны детали визы - уточняй на странице страны "${country.name}" в разделе "Учёба".`
+        );
+      }
       return (
-        `${country.summary} ` +
-        `Если нужны детали визы - уточняй на странице страны "${country.name}" в разделе "Учёба".`
+        `${country.name} - ${visa.visaType}. Куда подавать: ${visa.whereToApply}. ` +
+        `Срок рассмотрения: ${visa.processingTime}. Подавать документы лучше за ${visa.applyMonthsBefore} мес. до начала учёбы. ` +
+        `Подробная инструкция и чек-лист - на странице /study/visa?country=${country.slug}.`
+      );
+    }
+
+    if (containsAny(lower, ['документ', 'докумен'])) {
+      const links = await this.prisma.countryDocument.findMany({
+        where: { countrySlug: country.slug, required: true },
+        include: { document: true },
+      });
+      if (links.length === 0) {
+        return `${country.name}: пока нет списка документов в базе.`;
+      }
+      const list = links
+        .slice(0, 5)
+        .map((l) => l.document.title)
+        .join(', ');
+      return `${country.name} - основные документы: ${list}. Полный персональный чек-лист - на странице /study/visa?country=${country.slug}.`;
+    }
+
+    if (
+      containsAny(lower, ['мотивацион', 'сопроводительн', 'motivation letter'])
+    ) {
+      return (
+        'Помогаем написать своё письмо, которое звучит как вы: гайд по структуре, конструктор черновика ' +
+        'и проверка на клише и конкретику - на странице /study/guides/motivation-letter.'
+      );
+    }
+
+    if (containsAny(lower, ['портфолио', 'portfolio'])) {
+      return (
+        `Для направлений вроде IT, дизайна или медиа портфолио часто усиливает заявку в ${country.name}. ` +
+        'Что включать и шаблон описания проекта - на странице /study/guides/portfolio.'
       );
     }
 

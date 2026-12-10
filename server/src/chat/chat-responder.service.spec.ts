@@ -7,6 +7,7 @@ import { Country } from '../domain/country';
 import { University } from '../domain/university';
 import { Scholarship } from '../domain/scholarship';
 import { Attraction } from '../domain/attraction';
+import { PrismaService } from '../prisma/prisma.service';
 
 function makeCountry(slug: string, name: string): Country {
   return new Country({
@@ -38,12 +39,17 @@ function build(countries: Country[], scholarships: Scholarship[] = []) {
   const attractionsService = {
     listByCountrySlug: jest.fn().mockResolvedValue([] as Attraction[]),
   } as unknown as AttractionsService;
+  const prisma = {
+    visaInfo: { findUnique: jest.fn().mockResolvedValue(null) },
+    countryDocument: { findMany: jest.fn().mockResolvedValue([]) },
+  } as unknown as PrismaService;
 
   return new ChatResponderService(
     countriesService,
     universitiesService,
     scholarshipsService,
     attractionsService,
+    prisma,
   );
 }
 

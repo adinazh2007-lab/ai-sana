@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { CountriesService } from '../countries/countries.service';
 import { UniversitiesService } from '../universities/universities.service';
 import { ScholarshipsService } from '../scholarships/scholarships.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { buildPlanSteps } from './plan-generator';
 import { StudentProfile } from '../domain/student-profile';
 import { PlanItem } from '../domain/plan-item';
@@ -22,6 +23,7 @@ export class PlanService {
     private readonly countries: CountriesService,
     private readonly universities: UniversitiesService,
     private readonly scholarships: ScholarshipsService,
+    private readonly prisma: PrismaService,
   ) {}
 
   async buildPlan(
@@ -29,12 +31,19 @@ export class PlanService {
     profile: StudentProfile,
   ): Promise<PlanResult> {
     const country = await this.countries.getBySlug(countrySlug);
-    const [unis, scholars] = await Promise.all([
+    const [unis, scholars, visa] = await Promise.all([
       this.universities.listByCountrySlug(countrySlug),
       this.scholarships.listByCountrySlug(countrySlug),
+      this.prisma.visaInfo.findUnique({ where: { countrySlug } }),
     ]);
 
-    const steps = buildPlanSteps(profile, country, unis, scholars);
+    const steps = buildPlanSteps(
+      profile,
+      country,
+      unis,
+      scholars,
+      visa ? { applyMonthsBefore: visa.applyMonthsBefore } : null,
+    );
     const items = steps.map((step) =>
       PlanItem.create(
         step.stage,
