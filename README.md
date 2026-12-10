@@ -11,8 +11,7 @@
 
 - `web` - Next.js (App Router) + TypeScript + Tailwind CSS, шрифты Outfit/Manrope.
 - `server` - NestJS (TypeScript, Prisma, PostgreSQL), слои domain / services /
-  handlers (controllers) / ai. Старая Rust-версия временно в
-  `server-rust-legacy/` до подтверждённого переноса.
+  handlers (controllers) / ai.
 
 ## Быстрый запуск (Docker)
 
@@ -41,6 +40,16 @@ docker compose up --build
   маршрута и чат** строят собственные генераторы на правилах: они берут факты
   прямо из БД (университеты, стипендии, достопримечательности, бюджет) и
   собирают текст шаблонами, без обращения к внешнему сервису.
+- **Чек-лист документов** (`/study/documents`) собирает свой список документов
+  под поступление/визу/стипендию по правилам (`checklist-generator.ts`):
+  месяц "когда подавать", пометка об IELTS ниже требуемого, портфолио для
+  творческих/IT направлений.
+- **Проверка мотивационного письма** (`/study/guides/motivation-letter`) -
+  правило-ориентированный чек-лист (`letter-checker.ts`): длина, структура,
+  штампы/клише, конкретика, упоминание вуза и целей, повторы слов/начал
+  предложений. Письмо только оценивается и комментируется, **никогда не
+  переписывается** и не "очеловечивается" под AI-детекторы - слоган раздела:
+  «Помогаем написать своё письмо, которое звучит как вы».
 
 ## Локальная разработка без Docker
 
@@ -113,13 +122,21 @@ Next.js проксирует `/api/*` на бэкенд через route handler
   src/travel/        TravelService + travel-generator.ts (свой генератор)
   src/chat/          ChatService + chat-responder.service.ts (свой чат-бот
                      на правилах и фактах из БД)
+  src/visa/          VisaService - виза по стране (шаги, документы)
+  src/documents/     DocumentsService + checklist-generator.ts (свой генератор
+                     чек-листа документов под поступление/визу/стипендию)
+  src/checklists/    ChecklistsService - прогресс по чек-листу (visa/admission)
+                     для авторизованного пользователя
+  src/letters/       LettersService + letter-checker.ts (проверка
+                     мотивационного письма по правилам, без переписывания) и
+                     letter-skeleton.ts (конструктор черновика по ответам) +
+                     CRUD черновиков писем
   src/budget/, src/auth/, src/account/
   prisma/schema.prisma, prisma/migrations/, prisma/seed.ts - схема и демо-seed:
                      8 стран для учёбы (Германия, Чехия, Южная Корея, Польша,
                      Малайзия, Китай, ОАЭ, США) и 7 для путешествий (Грузия,
                      Турция, Кыргызстан, Узбекистан, Азербайджан, Таиланд,
-                     Египет)
-/server-rust-legacy Старая Rust-версия (до подтверждения - не удалять)
+                     Египет); плюс виза/документы/письма по странам учёбы
 /ml                 Обучение собственной нейросети шанса поступления
                      (train_chance_model.py, chance_model.json) и её
                      валидация на реальном датасете (data/, validate_against_real_data.py)
@@ -154,6 +171,28 @@ docs/
   пользователь, `login`/`register`/`logout`/`updateProfile`, состояние
   загрузки (страницы не мигают неверным состоянием, пока профиль не
   подгрузился).
+
+## Виза, документы, мотивационное письмо и портфолио
+
+- `GET /api/visa/:countrySlug` - виза страны (тип, куда подавать, срок
+  оформления, за сколько месяцев подавать) + шаги + документы на визу.
+  Страница `/study/visa`.
+- `GET /api/documents/checklist?country=&ielts=&targetField=` - чек-лист
+  документов на поступление/визу/стипендию, собранный правилами
+  (`checklist-generator.ts`). Страница `/study/documents`.
+- `GET`/`PUT /api/checklists/:type/:countrySlug/progress` (JWT) - прогресс по
+  чек-листу (`type` = `visa`/`admission`) для вошедшего пользователя; для
+  гостя прогресс хранится в `localStorage`.
+- `POST /api/letters/check` - проверка текста письма по правилам
+  (`letter-checker.ts`): оценка 0-100, замечания и сильные стороны, без
+  переписывания текста. `POST /api/letters/skeleton` - конструктор черновика
+  по ответам на вопросы (`letter-skeleton.ts`). `GET`/`POST`/`PUT`/`DELETE
+  /api/letters(/:id)` (JWT) - черновики письма пользователя. Страница
+  `/study/guides/motivation-letter`.
+- `/study/guides/portfolio` - статический гайд по портфолио (чек-листы по
+  направлениям IT/дизайн/бизнес/медицина, прогресс в `localStorage`).
+- `/profile` дополнительно показывает «Мои письма» (черновики мотивационного
+  письма) и ссылки на чек-лист документов («Мои документы»).
 
 ## Переменные окружения
 

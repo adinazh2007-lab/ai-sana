@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UniversitiesService } from '../universities/universities.service';
 import { ScholarshipsService } from '../scholarships/scholarships.service';
-import { DocumentCategory, DocumentTemplate } from '../domain/document-template';
+import {
+  DocumentCategory,
+  DocumentTemplate,
+} from '../domain/document-template';
 import { CountryDocument } from '../domain/country-document';
 import { buildDocumentChecklist, ChecklistItem } from './checklist-generator';
 import { ChecklistQueryDto } from './dto/checklist-query.dto';

@@ -107,7 +107,9 @@ describe('AppModule (e2e)', () => {
       .post('/api/letters/check')
       .send({ text: 'Короткое письмо.' });
     expect(res.status).toBe(200);
-    expect(res.body.issues.some((i: { type: string }) => i.type === 'length_short')).toBe(true);
+    expect(
+      res.body.issues.some((i: { type: string }) => i.type === 'length_short'),
+    ).toBe(true);
   });
 
   it('letter_drafts_crud_requires_auth_and_round_trips', async () => {
@@ -131,7 +133,9 @@ describe('AppModule (e2e)', () => {
       .get('/api/letters')
       .set('Authorization', `Bearer ${token}`);
     expect(listRes.status).toBe(200);
-    expect(listRes.body.some((d: { id: string }) => d.id === draftId)).toBe(true);
+    expect(listRes.body.some((d: { id: string }) => d.id === draftId)).toBe(
+      true,
+    );
 
     const updateRes = await request(app.getHttpServer())
       .put(`/api/letters/${draftId}`)

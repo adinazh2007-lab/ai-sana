@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { VisaInfo } from '../domain/visa-info';
 import { VisaStep } from '../domain/visa-step';
-import { DocumentCategory, DocumentTemplate } from '../domain/document-template';
+import {
+  DocumentCategory,
+  DocumentTemplate,
+} from '../domain/document-template';
 import { CountryDocument } from '../domain/country-document';
 import { NotFoundAppException } from '../common/exceptions/app.exception';
 import { anyDemo } from '../domain/demo-flagged';

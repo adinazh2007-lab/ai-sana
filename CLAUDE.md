@@ -231,8 +231,10 @@ goes through a plain interface, `DemoFlagged`.
 seed data: 8 study countries (Germany, Czechia, South Korea, Poland, Malaysia,
 China, UAE, USA) and 7 travel countries (Georgia, Turkey, Kyrgyzstan, Uzbekistan,
 Azerbaijan, Thailand, Egypt). Seed data is flagged `isDemoData: true` and shown
-with a "Demo data" badge on the frontend. USA has no dedicated visa table/column
-(none existed for any country in the Rust version either) — F-1 visa steps are
-plain text inside `Country.summary`, which `ChatResponderService` and
-`plan-generator.ts` read directly from the DB, so they surface both on the
-country page and in the generated prep plan/chat answers.
+with a "Demo data" badge on the frontend. Visa info for all 8 study countries
+(including USA's F-1) now lives in dedicated `VisaInfo`/`VisaStep` tables
+(added for the visa/documents/motivation-letter/portfolio feature, see
+`docs/ARCHITECTURE.md`), not just as plain text inside `Country.summary` —
+`ChatResponderService` and `plan-generator.ts` read from `VisaInfo` first and
+fall back to the old `Country.summary`-based text only if a country has no
+`VisaInfo` row.
