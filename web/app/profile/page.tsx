@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import Header from "@/components/Header";
 import SkyBackground from "@/components/SkyBackground";
 import Slider from "@/components/Slider";
@@ -9,7 +10,7 @@ import Chip from "@/components/Chip";
 import Skeleton from "@/components/Skeleton";
 import { useAuth, ApiError } from "@/lib/auth-context";
 import { api } from "@/lib/api";
-import type { University } from "@/lib/types";
+import type { LetterDraft, University } from "@/lib/types";
 
 const FIELDS = ["IT и инженерия", "Бизнес", "Медицина", "Искусство", "Естественные науки"];
 
@@ -48,14 +49,25 @@ export default function ProfilePage() {
   const [saved, setSaved] = useState<SavedItem[] | null>(null);
   const [history, setHistory] = useState<HistoryItem[] | null>(null);
   const [universities, setUniversities] = useState<University[]>([]);
+  const [letterDrafts, setLetterDrafts] = useState<LetterDraft[] | null>(null);
 
   useEffect(() => {
     if (!user) return;
     api.saved().then(setSaved).catch(() => setSaved([]));
     api.history().then(setHistory).catch(() => setHistory([]));
     api.universities().then(setUniversities).catch(() => void 0);
+    api.letterDrafts().then(setLetterDrafts).catch(() => setLetterDrafts([]));
   }, [user]);
   /* eslint-enable react-hooks/set-state-in-effect */
+
+  async function removeLetterDraft(id: string) {
+    setLetterDrafts((prev) => prev && prev.filter((d) => d.id !== id));
+    try {
+      await api.deleteLetterDraft(id);
+    } catch {
+      api.letterDrafts().then(setLetterDrafts).catch(() => void 0);
+    }
+  }
 
   async function removeSavedUniversity(itemRef: string) {
     setSaved((prev) => prev && prev.filter((s) => !(s.itemType === "university" && s.itemRef === itemRef)));
@@ -212,6 +224,61 @@ export default function ProfilePage() {
                 <li key={h.id} className="flex items-center justify-between gap-3 border-b border-navy/5 pb-2">
                   <span>{h.queryType}</span>
                   <span className="text-xs text-muted">{new Date(h.createdAt).toLocaleString("ru-RU")}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="card-soft mt-6 p-6">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-heading text-xl font-bold text-navy">Мои документы</h2>
+            <Link href="/study/documents" className="text-sm font-semibold text-blue hover:underline">
+              Открыть чек-лист →
+            </Link>
+          </div>
+          <p className="mt-2 text-sm text-navy/70">
+            Прогресс по документам для визы и поступления сохраняется по каждой стране на страницах{" "}
+            <Link href="/study/visa" className="font-semibold text-blue hover:underline">
+              «Виза и документы»
+            </Link>{" "}
+            и{" "}
+            <Link href="/study/documents" className="font-semibold text-blue hover:underline">
+              «Чек-лист документов»
+            </Link>
+            .
+          </p>
+        </section>
+
+        <section className="card-soft mt-6 p-6">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-heading text-xl font-bold text-navy">Мои письма</h2>
+            <Link href="/study/guides/motivation-letter" className="text-sm font-semibold text-blue hover:underline">
+              Открыть редактор →
+            </Link>
+          </div>
+          {letterDrafts === null && <Skeleton className="mt-3 h-10 w-full" />}
+          {letterDrafts !== null && letterDrafts.length === 0 && (
+            <p className="mt-3 text-sm text-navy/70">Пока нет сохранённых черновиков мотивационного письма.</p>
+          )}
+          {letterDrafts !== null && letterDrafts.length > 0 && (
+            <ul className="mt-3 space-y-2">
+              {letterDrafts.map((d) => (
+                <li key={d.id} className="flex items-center justify-between gap-3 border-b border-navy/5 pb-2">
+                  <div>
+                    <p className="text-sm font-semibold text-navy">{d.title}</p>
+                    <p className="text-xs text-muted">
+                      {d.targetUniversity ? `${d.targetUniversity} · ` : ""}
+                      {new Date(d.updatedAt).toLocaleString("ru-RU")}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeLetterDraft(d.id)}
+                    className="text-sm text-navy/40 hover:text-navy"
+                  >
+                    Удалить
+                  </button>
                 </li>
               ))}
             </ul>

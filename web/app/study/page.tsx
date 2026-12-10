@@ -214,6 +214,12 @@ export default function StudyPage() {
                           </li>
                         ))}
                       </ul>
+                      <Link
+                        href={`/study/visa?country=${item.countrySlug}`}
+                        className="mt-3 text-sm font-semibold text-blue hover:underline"
+                      >
+                        Виза и документы →
+                      </Link>
                     </div>
                   ))}
                 </div>

@@ -4,8 +4,12 @@ import type {
   BudgetResult,
   ChanceInput,
   ChancesResponse,
+  ChecklistResponse,
   CompareResponse,
   Country,
+  LetterAnswers,
+  LetterCheckResult,
+  LetterDraft,
   LoginInput,
   PlanResponse,
   RecommendResponse,
@@ -16,6 +20,7 @@ import type {
   University,
   UpdateProfileInput,
   UserProfile,
+  VisaResponse,
 } from "./types";
 
 // Базовый URL API. В браузере запросы идут на относительный путь /api/*,
@@ -165,4 +170,56 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ queryType, queryPayload }),
     }),
+
+  visa: (countrySlug: string) => request<VisaResponse>(`/visa/${countrySlug}`),
+
+  documentsChecklist: (params: { country: string; ielts?: number; targetField?: string }) => {
+    const q = new URLSearchParams();
+    q.set("country", params.country);
+    if (params.ielts !== undefined) q.set("ielts", String(params.ielts));
+    if (params.targetField) q.set("targetField", params.targetField);
+    return request<ChecklistResponse>(`/documents/checklist?${q.toString()}`);
+  },
+
+  checklistProgress: (type: "visa" | "admission", countrySlug: string) =>
+    request<string[]>(`/checklists/${type}/${countrySlug}/progress`),
+
+  updateChecklistProgress: (type: "visa" | "admission", countrySlug: string, itemKey: string, done: boolean) =>
+    request<void>(`/checklists/${type}/${countrySlug}/progress`, {
+      method: "PUT",
+      body: JSON.stringify({ itemKey, done }),
+    }),
+
+  letterCheck: (input: { text: string; targetUniversity?: string; targetCountry?: string; language?: "ru" | "en" }) =>
+    request<LetterCheckResult>(`/letters/check`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
+  letterSkeleton: (input: { answers: LetterAnswers; targetUniversity?: string; language?: "ru" | "en" }) =>
+    request<{ text: string }>(`/letters/skeleton`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
+  letterDrafts: () => request<LetterDraft[]>(`/letters`),
+
+  letterDraft: (id: string) => request<LetterDraft>(`/letters/${id}`),
+
+  createLetterDraft: (input: { title: string; targetCountrySlug?: string; targetUniversity?: string; answers?: LetterAnswers; text: string }) =>
+    request<LetterDraft>(`/letters`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
+  updateLetterDraft: (
+    id: string,
+    input: Partial<{ title: string; targetCountrySlug: string; targetUniversity: string; answers: LetterAnswers; text: string }>,
+  ) =>
+    request<LetterDraft>(`/letters/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(input),
+    }),
+
+  deleteLetterDraft: (id: string) => request<void>(`/letters/${id}`, { method: "DELETE" }),
 };

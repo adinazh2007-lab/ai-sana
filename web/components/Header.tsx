@@ -12,6 +12,8 @@ const STUDY_LINKS = [
   { href: "/study/plan", label: "План подготовки" },
   { href: "/study/catalog", label: "Университеты" },
   { href: "/study/compare", label: "Сравнение" },
+  { href: "/study/visa", label: "Виза и документы" },
+  { href: "/study/guides", label: "Гайды" },
 ];
 
 const TRAVEL_LINKS = [{ href: "/travel", label: "Подбор поездки" }];
@@ -57,27 +59,6 @@ export default function Header() {
           />
           <span className="hidden sm:inline">AI Travel &amp; Study Advisor</span>
         </Link>
-
-        {links.length > 0 && (
-          <nav className="hidden items-center gap-1 rounded-full bg-navy/5 p-1 md:flex">
-            {links.map((l) => {
-              const active = pathname === l.href;
-              return (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-                    active
-                      ? `bg-(--color-surface) shadow-sm ${accent}`
-                      : "text-navy/60 hover:text-navy"
-                  }`}
-                >
-                  {l.label}
-                </Link>
-              );
-            })}
-          </nav>
-        )}
 
         {/* Переключатель режима и авторизация - полная версия, от sm и шире */}
         <div className="hidden items-center gap-3 sm:flex">
@@ -179,6 +160,29 @@ export default function Header() {
           </button>
         </div>
       </div>
+
+      {links.length > 0 && (
+        <nav className="hidden border-t border-navy/5 md:block">
+          <div className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 py-1.5 scrollbar-thin sm:px-6">
+            {links.map((l) => {
+              const active = pathname === l.href;
+              return (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
+                    active
+                      ? `bg-navy/5 ${accent}`
+                      : "text-navy/60 hover:text-navy"
+                  }`}
+                >
+                  {l.label}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      )}
 
       {menuOpen && (
         <div className="border-t border-navy/10 bg-(--color-surface) px-4 py-3 sm:hidden">

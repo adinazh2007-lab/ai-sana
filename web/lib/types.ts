@@ -200,3 +200,106 @@ export interface ApiErrorBody {
   error: string;
   message: string;
 }
+
+export interface VisaInfo {
+  countrySlug: string;
+  visaType: string;
+  whereToApply: string;
+  processingTime: string;
+  feeUsd: number | null;
+  applyMonthsBefore: number;
+  financialProofUsd: number | null;
+  officialUrl: string;
+  notes: string | null;
+  isDemoData: boolean;
+}
+
+export interface VisaStep {
+  id: string;
+  countrySlug: string;
+  order: number;
+  title: string;
+  description: string;
+}
+
+export type DocumentCategory = "admission" | "visa" | "scholarship";
+
+export interface DocumentTemplate {
+  key: string;
+  title: string;
+  description: string;
+  category: DocumentCategory;
+  howToGet: string;
+  guideSlug: string | null;
+}
+
+export interface CountryDocumentLink {
+  countrySlug: string;
+  documentKey: string;
+  required: boolean;
+  note: string | null;
+}
+
+export interface VisaResponse {
+  countrySlug: string;
+  visa: VisaInfo;
+  steps: VisaStep[];
+  documents: { document: DocumentTemplate; link: CountryDocumentLink }[];
+  isDemoData: boolean;
+}
+
+export interface ChecklistItem {
+  key: string;
+  title: string;
+  description: string;
+  howToGet: string;
+  required: boolean;
+  guideSlug: string | null;
+  category: DocumentCategory;
+  suggestedMonth: number;
+  note?: string;
+}
+
+export interface ChecklistResponse {
+  countrySlug: string;
+  items: ChecklistItem[];
+  isDemoData: boolean;
+}
+
+export type IssueSeverity = "info" | "warn";
+
+export interface LetterIssue {
+  type: string;
+  severity: IssueSeverity;
+  message: string;
+  excerpt?: string;
+}
+
+export interface LetterCheckResult {
+  score: number;
+  wordCount: number;
+  issues: LetterIssue[];
+  strengths: string[];
+}
+
+export interface LetterAnswers {
+  whoAreYou?: string;
+  whyField?: string;
+  keyExperience?: string;
+  achievement?: string;
+  whyUniversity?: string;
+  goals?: string;
+  whyYou?: string;
+}
+
+export interface LetterDraft {
+  id: string;
+  userId: string;
+  title: string;
+  targetCountrySlug: string | null;
+  targetUniversity: string | null;
+  answers: LetterAnswers;
+  text: string;
+  createdAt: string;
+  updatedAt: string;
+}

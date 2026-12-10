@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import Header from "@/components/Header";
 import SkyBackground from "@/components/SkyBackground";
 import Skeleton from "@/components/Skeleton";
@@ -73,6 +74,15 @@ export default function StudyCountryPage() {
               <span className="chip border-navy/10 bg-(--color-surface)">~{country.avgMonthlyCostUsd} USD/мес</span>
             </div>
             {country.isDemoData && <div className="mt-3"><DemoBadge /></div>}
+
+            <div className="mt-4">
+              <Link
+                href={`/study/visa?country=${slug}`}
+                className="inline-flex items-center gap-1.5 rounded-full bg-blue/10 px-4 py-2 text-sm font-semibold text-blue hover:bg-blue/15"
+              >
+                Виза и документы →
+              </Link>
+            </div>
 
             <section className="card-soft mt-8 p-6">
               <h2 className="font-heading text-xl font-bold text-navy">Калькулятор бюджета</h2>
