@@ -10,10 +10,7 @@ export default function HomePage() {
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-10 sm:px-6 sm:py-16">
         <div className="mx-auto max-w-2xl text-center">
-          <span className="chip border-navy/10 bg-(--color-surface) text-navy/70">
-            Университетский проект AI Sana
-          </span>
-          <h1 className="mt-5 font-heading text-4xl font-extrabold leading-tight text-navy sm:text-5xl">
+          <h1 className="font-heading text-4xl font-extrabold leading-tight text-navy sm:text-5xl">
             Куда поехать учиться или путешествовать?
           </h1>
           <p className="mt-4 text-lg text-navy/70">
